@@ -1,0 +1,3 @@
+# Compatibilidad con la orden anterior. Ahora hay un único proyecto.
+include:
+  - project.yml

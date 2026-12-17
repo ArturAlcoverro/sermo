@@ -1,0 +1,13 @@
+// Firma de código.
+//
+// macOS asocia los permisos (Accesibilidad, Micrófono) a la firma de la app.
+// Con un certificado "Apple Development" los permisos se mantienen entre compilaciones.
+// Si no tienes certificado, deja SERMO_SIGN_IDENTITY = - (firma ad-hoc): funciona,
+// pero tendrás que volver a conceder Accesibilidad tras cada compilación.
+//
+// Puedes sobreescribir estos valores en Config/Signing.local.xcconfig (ignorado por git).
+
+SERMO_SIGN_IDENTITY = -
+SERMO_TEAM =
+
+#include? "Signing.local.xcconfig"

@@ -1,0 +1,264 @@
+import SwiftUI
+
+/// El selector y los ajustes del motor comparten el formulario y el desplazamiento de General.
+struct TranscriptionSections: View {
+    let busy: Bool
+    @ObservedObject private var service = TranscriptionService.shared
+    @AppStorage(PrefKey.language) private var cloudLanguage = "auto"
+    @State private var cloudError: TranscriptionError?
+
+    private var choice: EngineChoice { service.choice }
+
+    var body: some View {
+        Section {
+            HStack(spacing: 10) {
+                ForEach(TranscriptionSource.allCases) { source in
+                    sourceButton(source)
+                }
+            }
+            .disabled(busy)
+            .padding(.vertical, 3)
+
+            if choice.source == .chatGPT { cloudSettings }
+        } header: {
+            Text("Transcripción")
+        } footer: {
+            if busy {
+                Text("Podrás cambiar el motor al terminar el dictado.")
+            } else if choice.source == .chatGPT {
+                Text("Al terminar, Sermo envía el audio a ChatGPT mediante [codex-asr](https://github.com/Wangnov/codex-asr), una conexión no oficial que comprueba tu sesión de Codex al dictar. Pulsa Esc para cancelar antes de enviarlo.")
+            } else {
+                Text("El audio y el texto se procesan en este Mac, sin enviarlos a ChatGPT.")
+            }
+        }
+        .onChange(of: choice.source, initial: true) { checkSession() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            checkSession()
+        }
+
+        if choice.source == .local {
+            LocalModelSections(busy: busy)
+        }
+    }
+
+    private func checkSession() {
+        cloudError = choice.source == .chatGPT ? CodexASR.bundled.setupError : nil
+    }
+
+    @ViewBuilder private var cloudSettings: some View {
+        HStack {
+            Label("Cuenta de ChatGPT", systemImage: "person.crop.circle")
+            Spacer()
+            if let cloudError {
+                Text(cloudError.localizedDescription).foregroundStyle(.orange).font(.callout)
+            } else {
+                Label("Sesión detectada", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.secondary).labelStyle(.titleAndIcon)
+            }
+        }
+        Picker("Idioma del dictado", selection: $cloudLanguage) {
+            ForEach(Preferences.languages, id: \.0) { code, title in Text(title).tag(code) }
+        }.disabled(busy)
+        if cloudError != nil {
+            Link("Cómo conectar Codex", destination: URL(string: "https://developers.openai.com/codex/auth/")!)
+        }
+    }
+
+    private func sourceButton(_ source: TranscriptionSource) -> some View {
+        let active = choice.source == source
+        return Button {
+            service.changeSource(source)
+        } label: {
+            HStack(spacing: 11) {
+                Image(systemName: source.icon)
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(active ? Color.accentColor : .secondary)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(source.title).font(.headline)
+                    Text(source == .chatGPT ? "Sesión de Codex" : "Sin conexión")
+                        .foregroundStyle(.secondary).font(.callout)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: active ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(active ? Color.accentColor : Color.secondary.opacity(0.45))
+            }
+            .padding(.horizontal, 15)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .background(active ? Color.accentColor.opacity(0.10) : .primary.opacity(0.045),
+                        in: RoundedRectangle(cornerRadius: 13))
+            .overlay {
+                RoundedRectangle(cornerRadius: 13)
+                    .strokeBorder(active ? Color.accentColor : .primary.opacity(0.1), lineWidth: active ? 1.5 : 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(source.title)
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+}
+
+private struct LocalModelSections: View {
+    let busy: Bool
+    @ObservedObject private var service = TranscriptionService.shared
+    @ObservedObject private var downloads = ModelDownloads.shared
+    @State private var moreCorrectors = false
+    @State private var installed: Set<ModelItem>?
+
+    private var choice: EngineChoice { service.choice }
+
+    private func binding<Value>(_ key: WritableKeyPath<EngineChoice, Value>) -> Binding<Value> {
+        Binding(get: { choice[keyPath: key] }, set: { value in
+            var next = choice
+            next[keyPath: key] = value
+            service.select(next)
+        })
+    }
+
+    var body: some View {
+        speechModels.task(id: downloads.diskRevision) {
+            // Leer los índices de los modelos una vez, fuera de la interfaz. Ni el
+            // desplazamiento ni el progreso de una descarga deben volver a leerlos.
+            let items = await Task.detached(priority: .userInitiated) {
+                let speech = SpeechModelOption.allCases.map(ModelItem.speech)
+                let correctors = LLMPreset.all.map { ModelItem.mlx($0.id) }
+                return Set((speech + correctors).filter(ModelStorage.isDownloaded))
+            }.value
+            guard !Task.isCancelled, choice.source == .local else { return }
+            installed = items
+            if !busy, case .failed = service.status, items.contains(.speech(choice.model)) {
+                service.prepare()
+            }
+        }
+        correction
+    }
+
+    private var speechModels: some View {
+        Section {
+            ForEach(SpeechModelOption.allCases) { option in
+                ModelActionRow(item: .speech(option), installed: installed?.contains(.speech(option)),
+                               title: option.title, detail: option.subtitle,
+                               selected: choice.model == option, busy: busy) {
+                    binding(\.model).wrappedValue = option
+                }
+            }
+            if choice.model == .parakeetV2 {
+                LabeledContent("Idioma del dictado", value: "Inglés")
+            } else {
+                Picker("Idioma del dictado", selection: binding(\.language)) {
+                    ForEach(DictationLanguage.options, id: \.code) { code, name in Text(name).tag(code) }
+                }.disabled(busy)
+            }
+        } header: {
+            HStack {
+                Text("Modelo de voz")
+                Spacer()
+                switch service.status {
+                case .ready: Label("Listo", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                case .loading: HStack { ProgressView().controlSize(.small); Text("Preparando…") }
+                default: EmptyView()
+                }
+            }
+        } footer: {
+            if case .failed(let reason) = service.status {
+                HStack {
+                    Text(reason).foregroundStyle(.orange)
+                    if installed?.contains(.speech(choice.model)) == true {
+                        Button("Reintentar") { service.prepare() }.disabled(busy)
+                    }
+                }
+            } else {
+                Text("Los modelos se descargan una sola vez. Sermo reutiliza los que ya tienes instalados.")
+            }
+        }
+    }
+
+    private var correction: some View {
+        let correctors = LLMPreset.all.filter { installed?.contains(.mlx($0.id)) == true }
+        return Section {
+            Picker("Corregir el texto", selection: binding(\.corrector)) {
+                Text("Sin corrección").tag(nil as String?)
+                ForEach(correctors) { option in Text(option.name).tag(Optional(option.id)) }
+                if let id = choice.corrector, !correctors.contains(where: { $0.id == id }) {
+                    Text(installed == nil ? "Comprobando…" : "No disponible").tag(Optional(id))
+                }
+            }.disabled(busy || installed == nil)
+            if let warning = service.correctionWarning {
+                Text(warning).font(.callout).foregroundStyle(.orange)
+            }
+            DisclosureGroup("Correctores disponibles", isExpanded: $moreCorrectors) {
+                ForEach(LLMPreset.all) { preset in
+                    ModelActionRow(item: .mlx(preset.id), installed: installed?.contains(.mlx(preset.id)),
+                                   title: preset.name, detail: preset.note,
+                                   selected: choice.corrector == preset.id, busy: busy) {
+                        binding(\.corrector).wrappedValue = preset.id
+                    }
+                }
+            }
+        } header: {
+            Text("Corrección local")
+        } footer: {
+            Text("Opcional. Un segundo modelo revisa la puntuación y elimina muletillas. Puede tardar un poco más.")
+        }
+    }
+}
+
+private struct ModelActionRow: View {
+    let item: ModelItem
+    let installed: Bool?
+    let title: String
+    let detail: String
+    let selected: Bool
+    let busy: Bool
+    let use: () -> Void
+    @ObservedObject private var downloads = ModelDownloads.shared
+    @State private var confirmRemoval = false
+
+    var body: some View {
+        let isSelected = selected && installed == true
+        HStack(spacing: 10) {
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "waveform")
+                .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                .frame(width: 18).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).fontWeight(isSelected ? .medium : .regular)
+                Text(detail).font(.caption).foregroundStyle(.secondary)
+                if downloads.errors[item] != nil {
+                    Text("No se pudo completar la operación. Revisa la conexión y el espacio disponible.")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+            }
+            Spacer(minLength: 6)
+            if downloads.isDownloading(item) {
+                let fraction = downloads.progress[item] ?? 0
+                if fraction > 0 { ProgressView(value: fraction).frame(width: 76) }
+                else { ProgressView().controlSize(.small) }
+                Button { downloads.cancel(item) } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.borderless).help("Cancelar la descarga de \(title)")
+                    .accessibilityLabel("Cancelar la descarga de \(title)")
+            } else if installed == nil {
+                Color.clear.frame(width: 76, height: 20)
+            } else if installed == false {
+                Button("Descargar") { downloads.download(item) }
+                    .accessibilityLabel("Descargar \(title)")
+            } else if selected {
+                Text("Seleccionado").foregroundStyle(.secondary).font(.callout)
+            } else {
+                Button("Usar", action: use).disabled(busy).accessibilityLabel("Usar \(title)")
+                Button { confirmRemoval = true } label: { Image(systemName: "trash") }
+                    .buttonStyle(.borderless).foregroundStyle(.secondary)
+                    .disabled(busy).help("Mover a la papelera").accessibilityLabel("Mover \(title) a la papelera")
+            }
+        }
+        .padding(.vertical, 3)
+        .confirmationDialog("¿Mover \(title) a la papelera?", isPresented: $confirmRemoval) {
+            Button("Mover a la papelera", role: .destructive) {
+                guard !selected, !AppState.shared.phase.isBusy else { return }
+                downloads.delete(item)
+            }
+        } message: {
+            Text("Otras aplicaciones pueden compartir este modelo. También tendrán que volver a descargarlo.")
+        }
+    }
+}

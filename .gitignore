@@ -1,0 +1,15 @@
+.DS_Store
+build/
+DerivedData/
+*.xcodeproj/
+xcuserdata/
+Config/Signing.local.xcconfig
+*.xcarchive/
+*.app/
+*.p12
+*.mobileprovision
+*.provisionprofile
+.env
+.env.local
+auth.json
+history.json

@@ -1,0 +1,78 @@
+name: Sermo
+options:
+  developmentLanguage: es
+  deploymentTarget:
+    macOS: "26.0"
+packages:
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    exactVersion: 3.1.0
+  FluidAudio:
+    url: https://github.com/FluidInference/FluidAudio
+    exactVersion: 0.17.7
+  MLXSwiftLM:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    exactVersion: 3.32.3
+  SwiftHuggingFace:
+    url: https://github.com/huggingface/swift-huggingface
+    exactVersion: 0.13.0
+  SwiftTransformers:
+    url: https://github.com/huggingface/swift-transformers
+    exactVersion: 1.3.5
+targets:
+  Sermo:
+    type: application
+    platform: macOS
+    sources:
+      - Codex/App
+      - Codex/Core
+      - Codex/UI
+      - Codex/Resources
+      - Sermo/Core/AppState.swift
+      - Sermo/Core/PersonalDictionary.swift
+      - Sermo/Core/ModelStorage.swift
+      - Sermo/Core/ModelDownloads.swift
+      - Sermo/Engines
+      - Sermo/System
+      - Sermo/UI/Overlay
+      - Sermo/UI/Settings/DictionarySettingsView.swift
+      - path: build/codex-asr/LICENSE-MIT
+        buildPhase: resources
+      - path: build/codex-asr/codex-asr
+        buildPhase:
+          copyFiles:
+            destination: executables
+        attributes: [CodeSignOnCopy]
+    dependencies:
+      - package: KeyboardShortcuts
+      - package: FluidAudio
+      - package: MLXSwiftLM
+        product: MLXLLM
+      - package: MLXSwiftLM
+        product: MLXLMCommon
+      - package: SwiftHuggingFace
+        product: HuggingFace
+      - package: SwiftTransformers
+        product: Tokenizers
+    configFiles:
+      Debug: Config/Signing.xcconfig
+      Release: Config/Signing.xcconfig
+    settings:
+      base:
+        # Se conserva la identidad de la instalación con los permisos y los atajos del usuario.
+        PRODUCT_BUNDLE_IDENTIFIER: es.sermo.Codex
+        PRODUCT_NAME: Sermo
+        MARKETING_VERSION: 2.0.3
+        CURRENT_PROJECT_VERSION: 12
+        ARCHS: arm64
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) SERMO_CODEX
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: $(SERMO_SIGN_IDENTITY)
+        DEVELOPMENT_TEAM: $(SERMO_TEAM)
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Codex/Info.plist
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        DEAD_CODE_STRIPPING: YES
