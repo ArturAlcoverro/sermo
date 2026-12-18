@@ -7,7 +7,6 @@ struct OutputPane: View {
     @Binding var appearance: OverlayAppearance
     @AppStorage(PrefKey.trimPeriod) private var trim = false
     @AppStorage(PrefKey.appendSpace) private var space = false
-    @State private var sample = ""
     @State private var shortcutUnavailable = false
 
     var body: some View {
@@ -55,19 +54,6 @@ struct OutputPane: View {
                 Toggle("Quitar el punto final", isOn: $trim)
                 Toggle("Añadir un espacio al final", isOn: $space)
             }
-            Section {
-                TextEditor(text: $sample).frame(minHeight: 100).font(.body)
-                    .overlay(alignment: .topLeading) {
-                        if sample.isEmpty {
-                            Text("Haz clic aquí y usa el atajo de dictado…")
-                                .padding(.leading, 5).foregroundStyle(.tertiary).allowsHitTesting(false)
-                        }
-                    }
-                HStack {
-                    Spacer()
-                    Button("Vaciar") { sample = "" }.disabled(sample.isEmpty)
-                }
-            } header: { Text("Probar el pegado") }
         }
         .formStyle(.grouped)
     }

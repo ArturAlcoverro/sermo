@@ -66,15 +66,6 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle(pane?.rawValue ?? "General")
-            .toolbar {
-                Button(controller.isDemonstrating ? "Detener prueba" : "Probar en pantalla",
-                       systemImage: controller.isDemonstrating ? "stop.circle" : "play.rectangle") {
-                    controller.showDemo()
-                }
-                    .labelStyle(.titleAndIcon)
-                    .disabled(!controller.isDemonstrating && (busy || !controller.appearance.isVisible(in: .recording)))
-                    .help("Prueba el panel durante 12 segundos sin usar el micrófono")
-            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 775, minHeight: 545)

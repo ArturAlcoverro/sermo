@@ -24,15 +24,19 @@ struct HistoryPane: View {
                 .onChange(of: days) { history.prune() }
                 if controller.lastText != nil {
                     Button("Olvidar el último dictado en memoria") { controller.forgetLast() }
+                        .help("El último dictado queda en memoria hasta que lo olvides o salgas de Sermo.")
                 }
                 if controller.canRetry {
                     Button("Descartar el audio pendiente") { controller.discardRetry() }
+                        .help("El audio se descarta al empezar otro dictado o al cabo de cinco minutos.")
                 }
                 if history.failure {
                     Text("No se pudo actualizar el historial del Mac.").foregroundStyle(.orange)
                 }
             } header: { Text("Privacidad") } footer: {
-                Text("Se guardan hasta 200 textos. Al reducir el plazo se eliminan los anteriores. El último dictado sigue en memoria para volver a pegarlo hasta que lo olvides o salgas. Si falla la transcripción, se conserva el audio en memoria durante cinco minutos o hasta el próximo dictado.")
+                Text(days == 0
+                     ? "El último dictado queda en memoria hasta que lo olvides o salgas de Sermo."
+                     : "Sermo guarda hasta 200 dictados y borra los que caducan.")
             }
             if days > 0 {
                 Section {

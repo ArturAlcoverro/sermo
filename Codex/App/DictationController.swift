@@ -22,7 +22,6 @@ final class DictationController: ObservableObject {
     private var upload: Task<Void, Never>?
     private var dismissal: Task<Void, Never>?
     private var expiry: Task<Void, Never>?
-    private var demonstration: Task<Void, Never>?
     private var startWatchdog: Task<Void, Never>?
     private var preferences = Preferences()
     private var target: PasteTarget?
@@ -30,7 +29,6 @@ final class DictationController: ObservableObject {
     @Published private(set) var canRetry = false
     @Published private(set) var lastText: String?
     @Published private(set) var lastError: String?
-    @Published private(set) var isDemonstrating = false
     @Published private(set) var dictateShortcut: String?
     @Published private(set) var pasteShortcut: String?
     @Published var appearance = OverlayAppearance.load() {
@@ -41,7 +39,6 @@ final class DictationController: ObservableObject {
             if oldValue.previewsAudio != appearance.previewsAudio, let recorder {
                 configurePreview(for: recorder)
             }
-            if isDemonstrating && !appearance.isVisible(in: .recording) { cancel() }
         }
     }
 
@@ -235,49 +232,14 @@ final class DictationController: ObservableObject {
         }
     }
 
-    /// Prueba con datos sintéticos. No inicia una captura ni envía audio.
-    func showDemo() {
-        if demonstration != nil { cancel(); return }
-        guard !state.phase.isBusy, appearance.isVisible(in: .recording) else { return }
-        isDemonstrating = true
-        resetGesture()
-        dismissal?.cancel()
-        keys.setCancelEnabled(true)
-        state.phase = .recording
-        state.isPaused = false
-        state.liveText = "Vista previa · El micrófono está apagado."
-        state.levels = OverlaySnapshot.sampleLevels(at: 0)
-        overlay.model.elapsed = 0
-        overlay.show()
-        demonstration = Task {
-            var tick = 0
-            for _ in 0..<240 {
-                try? await Task.sleep(for: .milliseconds(50))
-                guard !Task.isCancelled else { return }
-                if !state.isPaused {
-                    tick += 1
-                    state.levels = OverlaySnapshot.sampleLevels(at: Double(tick) / 20)
-                    if tick.isMultiple(of: 20) { overlay.model.elapsed = tick / 20 }
-                }
-            }
-            cancel()
-        }
-    }
-
     func togglePause() {
-        guard recorder != nil || demonstration != nil else { return }
+        guard let recorder else { return }
         state.isPaused.toggle()
-        recorder?.pause(state.isPaused)
+        recorder.pause(state.isPaused)
         if state.isPaused { state.resetLevels() }
-        if demonstration != nil {
-            state.liveText = state.isPaused ? "Vista previa · En pausa." : "Vista previa · El micrófono está apagado."
-        }
     }
 
     private func stopCapture() -> [Int16] {
-        demonstration?.cancel()
-        demonstration = nil
-        isDemonstrating = false
         let captured = recorder?.stop() ?? []
         recorder = nil
         preview?.cancel()
@@ -293,7 +255,6 @@ final class DictationController: ObservableObject {
         option.reset()
         resetGesture()
         guard state.phase == .recording else { return }
-        if demonstration != nil { cancel(); return }
         let samples = stopCapture()
         if samples.count >= PCM.minimum { retainForRetry(samples) }
         fail("Grabación interrumpida. Revisa el micrófono." + (canRetry ? " Puedes recuperar el audio desde el menú." : ""))
@@ -301,7 +262,6 @@ final class DictationController: ObservableObject {
 
     func finish() {
         guard state.phase == .recording else { return }
-        if demonstration != nil { cancel(); return }
         let samples = stopCapture()
         guard samples.count >= PCM.minimum else { cancel(); return }
         sound("Pop")
