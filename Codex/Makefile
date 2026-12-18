@@ -1,8 +1,10 @@
 SHELL := /bin/bash
 BUILD := build/Codex
 APP := build/DerivedData/Build/Products/Release/Sermo.app
-XCODE := xcodebuild -project Sermo.xcodeproj -scheme Sermo -configuration Release \
-         -derivedDataPath build/DerivedData -clonedSourcePackagesDirPath build/SourcePackages \
+DIST := build/Distribution
+DERIVED_DATA := build/DerivedData
+XCODE = xcodebuild -project Sermo.xcodeproj -scheme Sermo -configuration Release \
+         -derivedDataPath $(DERIVED_DATA) -clonedSourcePackagesDirPath build/SourcePackages \
          -destination 'platform=macOS,arch=arm64' -skipPackageUpdates -quiet
 .PHONY: build install prepare project test test-audio test-local test-local-correct icon open-xcode run
 .DEFAULT_GOAL := build
@@ -31,6 +33,22 @@ build: prepare
 
 install: build
 	bash Codex/Scripts/install.sh "$(APP)"
+
+# Keep distributable builds separate from the developer-signed local install.
+.PHONY: dmg
+dmg: DERIVED_DATA := $(DIST)/DerivedData
+dmg: prepare $(DIST)/tools/.ready
+	$(XCODE) CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=YES \
+	    'OTHER_CFLAGS=$$(inherited) -ffile-prefix-map=$$(SRCROOT)=.' \
+	    'OTHER_CPLUSPLUSFLAGS=$$(inherited) -ffile-prefix-map=$$(SRCROOT)=.' \
+	    'OTHER_SWIFT_FLAGS=$$(inherited) -file-prefix-map $$(SRCROOT)=.' build
+	swift -module-cache-path $(DIST)/Cache Codex/Scripts/Distribution/Background.swift
+	$(DIST)/tools/bin/python Codex/Scripts/Distribution/package.py
+
+$(DIST)/tools/.ready: Codex/Scripts/Distribution/requirements.txt
+	python3 -m venv $(DIST)/tools
+	$(DIST)/tools/bin/python -m pip install --only-binary=:all: --require-hashes -r $<
+	touch $@
 
 test:
 	bash Codex/Tests/run.sh
