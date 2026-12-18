@@ -1,70 +1,101 @@
-# Sermo
+# Sermo user guide
 
-## Transcripción
+[Install Sermo](../README.md#install) · [Languages](#languages) · [Shortcuts](#shortcuts) · [Privacy](#privacy-and-storage) · [Testing](#building-and-testing)
 
-En **Ajustes → General**, elige **ChatGPT** o **En este Mac**. Las opciones del motor elegido aparecen justo debajo del selector. También puedes cambiar el motor desde la S de la barra superior cuando no estés dictando.
+## Languages
 
-- **ChatGPT** se selecciona inicialmente. Debajo del selector puedes ver el estado de la sesión de Codex y elegir el idioma del dictado.
-- **En este Mac** ofrece Parakeet v3, Ultra, Redux y v2. Los tres primeros son multilingües. V2 solo reconoce inglés. Cada modo conserva su propia selección de idioma.
-- Si el modelo ya está instalado puedes usarlo directamente. Para añadir uno nuevo, pulsa **Descargar** y después **Usar** si no estaba seleccionado. Los modelos de voz se guardan en la carpeta compartida de FluidAudio. Los correctores usan la caché de Hugging Face.
-- La corrección local es opcional. En **Corregir el texto** puedes elegir un modelo instalado o dejar **Sin corrección**. Despliega **Correctores disponibles** para descargar otros modelos. Si el corrector falla o propone un texto muy distinto, Sermo conserva la transcripción sin corregir.
-- Los archivos del modelo se cargan desde disco. Si falla el dictado con ChatGPT, puedes elegir un motor local y reintentar desde el menú. Un dictado iniciado en el Mac solo se puede reintentar en local.
+Sermo starts in **English**. Open the **S** in the menu bar, choose **Settings → General → App language**, and select **English** or **Español**. Settings, the menu, and the recording overlay update immediately. To switch back from Spanish, use **Ajustes → General → Idioma de Sermo**.
 
-## Primer dictado
+Sermo keeps three language choices separate.
 
-1. Abre **Sermo** desde tu carpeta Aplicaciones. Puedes pulsar **Probar en pantalla** para ver el panel durante doce segundos sin abrir el micrófono.
-2. En **General**, permite el micrófono. Autoriza Accesibilidad para usar la tecla Opción derecha en otras aplicaciones y pegar automáticamente. Sin ese permiso puedes usar una combinación convencional y pegar con ⌘V.
-3. En **Texto y pegado**, haz clic en el campo de prueba. También puedes usar un editor de texto.
-4. En **General**, elige **Dictar → Opción derecha (⌥)** y **Activación → Mantener o doble toque**. Mantén ⌥ derecha y suelta para transcribir. Para dictar con las manos libres, pulsa dos veces y vuelve a pulsar una vez para terminar.
-5. Coloca el cursor en el campo que quieras y pulsa **⌥⌘V** para volver a pegar el último resultado, aunque hayas cambiado de aplicación o copiado otra cosa. Para cambiar o borrar el atajo, ve a **Texto y pegado → Pegar el último dictado**. La S de la barra de menús permite copiarlo, olvidarlo o abrir los ajustes.
+| Setting | What it controls | Fresh install |
+| --- | --- | --- |
+| General → App language | The interface | English |
+| General → Dictation language | The final transcript, saved separately for each engine | English |
+| Voice & Language → Draft language | The live preview from Apple’s speech recognizer | English (US) |
 
-Un toque aislado en reposo no inicia la grabación. Sermo espera 180 ms para reconocer una pulsación mantenida. Si sueltas antes, tienes 400 ms para dar el segundo toque. Al combinar la tecla con otra durante el dictado en manos libres se conserva la grabación. Opción izquierda sigue libre.
+For example, to dictate in Spanish with English menus, choose **Spanish** for dictation and a Spanish variant for the draft. For multilingual dictation, try **Auto-detect**. Parakeet v2 always uses English.
 
-Para usar un atajo convencional, elige **Combinación de teclas**. En una instalación nueva la combinación inicial es ⌥⇧Espacio y el modo inicial es **Toque o mantener pulsado**. También hay modos de pulsación mantenida, toque y doble toque. Si usas Fn, concede Accesibilidad, elige «No hacer nada» para esa tecla en Ajustes del Sistema y comprueba que otra aplicación no la tiene asignada.
+To set up live text, turn on **Show overlay** and **Live text** in **Appearance**, then open **Voice & Language**. Select a draft language. If it’s listed under **Available to download**, click **Download** to install Apple’s speech model. You can dictate without the draft. Recording never starts a model download.
 
-El panel aparece en la pantalla donde está el puntero al empezar. Puedes pausar y reanudar, cancelar con × o Esc y terminar con ✓. Durante una pausa el micrófono sigue abierto y las muestras se descartan. A los diez minutos de audio se termina el dictado automáticamente con el motor elegido. Los fragmentos de menos de 0,3 segundos se descartan.
+When upgrading from a Spanish-only version, Sermo preserves your previous dictation and draft settings, including automatic detection and the Spanish (Spain) draft if you used the old defaults.
 
-## Apariencia
+## Transcription
 
-En **Ajustes → Apariencia**, la vista previa muestra el dictado con texto y niveles simulados. Pulsa **Probar en pantalla** para verlo a tamaño real. Las elecciones se guardan automáticamente.
+Choose an engine in **Settings → General**. Its options appear below the selector. You can also switch engines from the menu bar between recordings.
 
-- En **Posición**, pulsa la muesca o una de las seis marcas de la pantalla en miniatura. Sin muesca física, Sermo usa la posición superior central. Las posiciones flotantes respetan la barra de menús y el Dock.
-- En **Diseño**, elige **Completo**, **Compacto** o **Solo onda**. En **Elementos** puedes combinar la onda, el punto rojo, el temporizador, los botones y el texto en directo. Cuando ocultas el texto en directo, se detiene el borrador local de **Voz e idioma** y el panel se ajusta a los elementos visibles.
-- Al terminar de hablar, verás un indicador giratorio mientras llega la transcripción. Esc cancela el proceso. Si has activado los botones, al pasar el puntero sobre el indicador aparece la × para cancelar.
-- En **Texto y pegado**, la opción **Mostrar el texto después de pegarlo o copiarlo** permite leer el resultado en el panel durante 1,5 segundos. El pegado es inmediato. Esta opción viene desactivada en instalaciones nuevas y se conserva al cambiar de diseño.
-- Apaga **Mostrar panel** para ocultar el panel durante todo el dictado y conservar tu diseño. Los atajos, los sonidos que tengas configurados y el menú de Sermo siguen activos. Puedes consultar los errores de transcripción en ese menú.
-- En **Icono del Dock** puedes elegir entre once acabados. Tinta es el predeterminado y el que se muestra en el Finder. La barra de menús conserva la S monocroma.
+- **ChatGPT** is the initial selection. Sign in with ChatGPT in Codex. Sermo shows whether it found a session file. The service checks that session when you submit a recording.
+- **On This Mac** runs Parakeet v3, Ultra, Redux, or v2. Pick an installed model or click **Download** and then **Use**. Speech models use FluidAudio’s shared storage. Removing one may affect other apps that use it.
+- **On-device text cleanup** is optional. Expand **Available cleanup models** to download a model, then choose it under **Cleanup model**. Models use the Hugging Face cache. If cleanup fails or the result changes too much, Sermo keeps the original transcript.
 
-## Privacidad y funcionamiento
+The live draft is provisional. The selected engine processes the full recording when you finish. Both engines use your **Dictionary** and **Text & Pasting** preferences on the Mac before delivering the result.
 
-- El borrador usa `SpeechTranscriber` con los recursos de voz ya instalados en el Mac. Está configurado en español de España. En **Voz e idioma** eliges el idioma del borrador. En **General** eliges el motor que genera el resultado final y su idioma. Si falta un idioma local, puedes seguir dictando sin borrador.
-- Solo con **ChatGPT**, al finalizar la aplicación entrega un WAV mono a 16 kHz a `codex-asr` por la entrada estándar. El ejecutable lee la sesión de ChatGPT de `$CODEX_HOME/auth.json` o `~/.codex/auth.json` y envía el audio a `https://chatgpt.com/backend-api/transcribe`. Esta interfaz no es pública ni tiene garantías de disponibilidad. La aplicación no solicita una clave de API, no modifica la sesión y no abre un servidor.
-- Esc durante la grabación descarta el audio sin enviarlo. Durante la transcripción, Sermo intenta cancelar la solicitud e impide que se pegue el resultado. No puede retirar audio que ya se haya enviado.
-- No se crean archivos de grabación. Si falla la transcripción, el menú permite reintentarlo o descartar el audio. Solo se conserva en memoria durante cinco minutos o hasta iniciar otro dictado. Si la sesión caduca, vuelve a iniciar sesión con ChatGPT en Codex antes de reintentar.
-- El diccionario y el formato se aplican al texto recibido en este Mac. Si cambia la aplicación activa o se detecta un cambio de campo, Sermo deja el texto en el portapapeles. Al pegar automáticamente o con el atajo, puede restaurar el contenido anterior incluso tras varios pegados seguidos. Si copias algo nuevo, se respeta esa copia.
-- El historial empieza desactivado. El último texto sigue disponible en memoria hasta olvidarlo, reemplazarlo o salir. Si activas el historial se guardan hasta 200 textos en `~/Library/Application Support/Sermo Codex/history.json`, en claro, durante el plazo que elijas. Reducir el plazo descarta los textos anteriores y desactivarlo borra el archivo.
-- Si usas otra aplicación de dictado, elige atajos distintos para evitar que ambas respondan a la vez.
+## Shortcuts
 
-## Compilación y pruebas
+In **General**, grant Microphone access to record. Accessibility access enables automatic pasting, Right Option, and Fn. Without Accessibility, use a key combination and paste with ⌘V. Choose different shortcuts in other dictation apps to avoid triggering both.
 
-Consulta los [requisitos de compilación](../README.md). Ejecuta los comandos desde la raíz de Sermo.
+A new installation uses **⌥⇧Space** with **Tap or hold**. Hold the shortcut while speaking and release it to finish. For hands-free recording, tap once to start and again to finish.
 
-| Comando | Resultado |
+For one-key dictation, set **Dictation shortcut → Right Option (⌥)** and **Activation → Hold or double-tap**.
+
+| Gesture | Result |
 | --- | --- |
-| `make build` | Compila y verifica la firma de `build/DerivedData/Build/Products/Release/Sermo.app`. |
-| `make install` | Instala en `~/Applications`. Cierra la aplicación antes de actualizarla. |
-| `make test` | Verifica el audio, los atajos, el formato, la retención, la cancelación y las respuestas simuladas sin acceder a tu sesión. |
-| `make test-menu` | Comprueba los indicadores de los atajos y las acciones de Ajustes y Salir en un menú aislado. |
-| `make test-clipboard` | Prueba el pegado repetido y la restauración del formato con un portapapeles temporal independiente. Requiere acceso al servicio de portapapeles de macOS. |
-| `make test-overlay` | Comprueba los ajustes, los anclajes y el área de los botones en los estados del panel. |
-| `make test-appearance` | Comprueba las zonas del selector de posición y dibuja el editor en modo claro y oscuro en `build/Codex/Appearance` sin abrir el micrófono. |
-| `make test-live` | Prueba el borrador local con una frase sintética de 48 kHz y el modelo `es_ES` instalado. |
-| `make test-local` | Prueba Parakeet v3 en este Mac con una frase sintética. |
-| `make test-local-correct` | Añade el corrector Qwen3.5 0.8B a la prueba local. |
-| `make test-audio` | Transcribe una frase sintética con el motor seleccionado. Si eliges ChatGPT, se envía a ese servicio. |
-| `make icon` | Regenera el icono y los SVG desde las siete barras definidas en [Icon.swift](Scripts/Icon.swift). |
-| `make icons` | Genera los once acabados y las láminas de comparación. Crea `build/Codex/Sermo-Iconos.zip` con los PNG de 1024 × 1024. |
+| Hold Right Option | Start dictating after 180 ms. Release to finish. |
+| Tap Right Option twice within 400 ms | Start hands-free recording. Tap once more to finish. |
+| Tap once while idle | Wait for a second tap without recording. |
+| Use Right Option in a key combination | Keep hands-free dictation running. Left Option is always available. |
+| Press Esc while recording | Discard the audio. |
+| Press ⌥⌘V | Paste the most recent transcript at the current cursor position. |
 
-Los modos de diagnóstico `--preview`, `--local`, `--local-correct` y `--transcribe` aceptan un WAV mono a 16 kHz. Solo el último puede usar la red, según el motor elegido. Ninguno modifica el historial ni el portapapeles.
+Change or clear **Paste Last Dictation** in **Text & Pasting**. The last transcript remains available after you copy other content. You can also copy or forget it from the menu bar.
 
-[SVG en color](Resources/Sermo.svg) · [SVG monocromo de la barra de menús](Resources/Assets.xcassets/SermoMenu.imageset/Sermo.svg)
+To use Fn, enable **Also use Fn / 🌐** and set the globe key to **Do Nothing** in System Settings → Keyboard.
+
+## Recording and appearance
+
+The overlay opens on the display where the pointer is when recording starts. Click **Ⅱ** to pause, **▶** to resume, **×** to cancel, or **✓** to finish. While paused, the microphone stays open and Sermo discards incoming audio. Dictation ends automatically at ten minutes of recorded audio. Sermo discards recordings shorter than 0.3 seconds.
+
+**Settings → Appearance** shows a live preview with sample text and simulated audio levels. Changes save automatically.
+
+- **Position** lets you click the notch or one of six floating positions. On displays without a physical notch, the notch setting uses the top center. Floating positions account for the menu bar and Dock.
+- **Layout** offers Full, Compact, and Waveform only. Use **Elements** to combine the waveform, red dot, timer, controls, and live text. Turning off live text stops draft recognition.
+- **Show overlay** hides or reveals the panel while preserving its layout. Shortcuts, sounds, and the menu bar remain available. The menu shows any transcription errors.
+- **Dock icon** offers eleven finishes. Ink is the default and the Finder icon. The menu bar uses the monochrome S.
+
+A spinner appears while Sermo processes a recording. Press Esc to cancel, or hover over the spinner and click **×** if controls are enabled. To see the finished transcript for 1.5 seconds, enable **Show text after pasting or copying** in **Text & Pasting**. Pasting remains immediate.
+
+## Privacy and storage
+
+**Local processing.** Apple’s `SpeechTranscriber` creates the optional draft on your Mac. With **On This Mac** selected, transcription and optional cleanup run locally. Downloading models requires a connection. Local recordings can only be retried locally.
+
+**ChatGPT.** When you finish, Sermo passes a mono 16 kHz WAV to [codex-asr](https://github.com/Wangnov/codex-asr) through standard input. The helper uses the Codex session in `$CODEX_HOME/auth.json` or `~/.codex/auth.json` and sends audio to `https://chatgpt.com/backend-api/transcribe`. This is an unofficial integration that may change or stop working. Sermo does not ask for an API key, modify your session, or start a server.
+
+**Cancellation and retries.** Pressing Esc while recording discards the audio before submission. During transcription, Sermo attempts to cancel the request and prevents pasting. It can’t recall audio already sent. Sermo records in memory. If transcription fails, the menu can offer a retry for up to five minutes or until the next recording. You can discard that audio manually. After a ChatGPT failure, you can retry locally or sign in again in Codex and retry with ChatGPT.
+
+**Clipboard.** If the active app changes or Sermo detects a different text field, Sermo copies the transcript for manual pasting. The **Restore clipboard after pasting** option preserves your previous clipboard across repeated pastes. Copying something new takes priority over restoration.
+
+**History.** History is off by default. Sermo keeps the latest transcript in memory until you replace it, forget it, or quit. When enabled, history stores up to 200 plain-text transcripts at `~/Library/Application Support/Sermo Codex/history.json` for 24 hours, 7 days, or 30 days. Shortening the retention period removes older entries. Turning history off deletes saved history.
+
+## Building and testing
+
+See the [build requirements](../README.md#install). Run the commands from the repository root.
+
+| Command | What it does |
+| --- | --- |
+| `make build` | Builds and verifies the signature of `build/DerivedData/Build/Products/Release/Sermo.app`. |
+| `make install` | Installs Sermo in `~/Applications`. Quit the running app before updating. |
+| `make test` | Checks language defaults and upgrades, audio, shortcuts, formatting, history, cancellation, and simulated service responses without using your session. |
+| `make test-menu` | Tests shortcut badges, Settings, and Quit in an isolated menu in both languages. |
+| `make test-clipboard` | Checks repeated pasting and rich clipboard restoration on a temporary pasteboard. Requires the macOS pasteboard service. |
+| `make test-overlay` | Checks preferences, anchors, and control hit areas across overlay states. |
+| `make test-appearance` | Tests the position picker and renders light and dark previews in `build/Codex/Appearance` without using the microphone. |
+| `make test-live` | Feeds synthetic 48 kHz audio to the English (US) and Spanish (Spain) draft models installed on your Mac. Requires at least one of the two. |
+| `make test-local` | Transcribes synthetic English and Spanish recordings with an installed Parakeet v3 model. |
+| `make test-local-correct` | Tests a local Spanish recording with Parakeet v3 and Qwen3.5 0.8B. |
+| `make test-audio` | Uses the selected engine. With ChatGPT selected, this sends a synthetic recording to ChatGPT. |
+| `make icon` | Regenerates the Ink app icon and SVGs from the seven bars defined in [Icon.swift](Scripts/Icon.swift) and [Finishes.swift](Scripts/Finishes.swift). |
+| `make icons` | Renders all eleven finishes, comparison sheets, and a ZIP of 1024 × 1024 PNGs in `build/Codex/Sermo-Iconos.zip`. |
+
+The diagnostic modes `--preview`, `--local`, `--local-correct`, and `--transcribe` take a 16 kHz mono WAV file. Only `--transcribe` can send that recording to ChatGPT, depending on your selected engine. These modes leave history and the clipboard untouched.
+
+[Color SVG](Resources/Sermo.svg) · [Monochrome menu bar SVG](Resources/Assets.xcassets/SermoMenu.imageset/Sermo.svg)

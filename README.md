@@ -5,41 +5,42 @@
 <h1 align="center">Sermo</h1>
 
 <p align="center">
-  <strong>Dicta en tu Mac. El texto aparece donde tienes el cursor.</strong><br>
-  Transcribe en el dispositivo con Parakeet o usa tu sesión de ChatGPT en Codex.
+  <strong>Hold a shortcut, speak, and release to type.</strong><br>
+  Native macOS dictation with on-device Parakeet or ChatGPT through Codex.
 </p>
 
 <p align="center">
-  <a href="#instalar">Instalar</a> ·
-  <a href="#primer-dictado">Primer dictado</a> ·
-  <a href="#motores">Motores</a> ·
-  <a href="#privacidad">Privacidad</a> ·
-  <a href="Codex/README.md">Guía completa</a>
+  <a href="#install">Install</a> ·
+  <a href="#first-dictation">First dictation</a> ·
+  <a href="#languages">Languages</a> ·
+  <a href="#engines">Engines</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="Codex/README.md">Full guide</a>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/vista-previa.png">
-    <img src="docs/assets/dictado.png" width="840" alt="Ejemplo de dictado. La frase «Nos vemos mañana a las diez en la oficina» aparece en la muesca mientras hablas y se pega en un mensaje al terminar.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/preview.png">
+    <img src="docs/assets/dictation.png" width="840" alt="The words “See you at the office tomorrow at ten” appear in the notch as you speak, then land in a new message.">
   </picture>
 </p>
 
-Sermo vive en la barra de menús de macOS. Mantén pulsado el atajo para dictar una frase o da dos toques para hablar con las manos libres. Puedes ver el borrador sobre la marcha, pausar la grabación y corregir nombres propios con tu diccionario.
+Sermo lives in the Mac menu bar. Dictate a quick reply in the app you’re using, or double-tap a key to talk hands-free. Follow the draft in the notch, pause to think, and let your personal dictionary take care of names and technical terms.
 
-¿Has cambiado de ventana mientras hablabas? Coloca el cursor donde quieres escribir y pulsa <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd> para recuperar el último dictado.
+Switched windows while speaking? Place the cursor where you want the text and press <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd> to paste your last dictation, even if you’ve copied something else since.
 
-## Instalar
+## Install
 
-Necesitas un **Mac con Apple Silicon**, **macOS 26 o posterior**, Xcode 26 con las herramientas de Metal y [XcodeGen](https://github.com/yonaskolb/XcodeGen). La aplicación se compila desde el código fuente.
+Build from source on an **Apple silicon Mac running macOS 26 or later**. You’ll need Xcode 26, its Metal toolchain, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
-Si ya tienes Xcode, ábrelo una vez para completar la instalación. Estos comandos instalan XcodeGen con Homebrew y descargan las herramientas de Metal si aún te faltan.
+Open Xcode once to finish setup. If you’re missing XcodeGen or the Metal toolchain, install them with the following commands. The first uses Homebrew.
 
 ```sh
 brew install xcodegen
 xcodebuild -downloadComponent MetalToolchain
 ```
 
-Después, desde Terminal, ejecuta lo siguiente.
+Clone the project, build Sermo, and launch it.
 
 ```sh
 git clone https://github.com/ArturAlcoverro/sermo.git
@@ -47,88 +48,100 @@ cd sermo
 make run
 ```
 
-La primera compilación descarga las dependencias, verifica la suma SHA-256 de [codex-asr](https://github.com/Wangnov/codex-asr) y compila MLX. Al terminar, Sermo se abre desde `~/Applications/Sermo.app`. Busca la **S** en la barra superior.
+The first build downloads dependencies, verifies the SHA-256 checksum of [codex-asr](https://github.com/Wangnov/codex-asr), and compiles MLX. Sermo opens from `~/Applications/Sermo.app`. Look for the **S** in your menu bar.
 
 <details>
-<summary>Actualizar, abrir en Xcode o usar tu certificado de desarrollo</summary>
+<summary>Updates, Xcode, and code signing</summary>
 
-Para actualizar, sal de Sermo y ejecuta `git pull --ff-only` y `make run` desde la carpeta del proyecto. El instalador conserva la versión anterior en `build/Previous/`.
+To update, quit Sermo and run `git pull --ff-only` followed by `make run` from the project directory. The installer saves the previous version in `build/Previous/`.
 
-Usa `make open-xcode` para abrir el proyecto que XcodeGen genera a partir de [project.yml](project.yml). Si solo quieres compilar, usa `make build`.
+Run `make open-xcode` to open the project generated from [project.yml](project.yml), or `make build` to compile without installing.
 
-La firma local predeterminada permite probar Sermo sin configurar un equipo de desarrollo. macOS puede pedirte los permisos de nuevo tras recompilar. Si tienes un certificado de Apple Development, puedes usarlo creando `Config/Signing.local.xcconfig`, un archivo excluido de Git.
+The default ad hoc signature works without a development team. macOS may ask you to grant permissions again after a rebuild. If you have an Apple Development certificate, create a Git-ignored `Config/Signing.local.xcconfig` with your team ID.
 
 ```xcconfig
 SERMO_SIGN_IDENTITY = Apple Development
-SERMO_TEAM = TU_TEAM_ID
+SERMO_TEAM = YOUR_TEAM_ID
 ```
 
 </details>
 
-## Primer dictado
+## First dictation
 
-1. Abre **S → Ajustes → General**. Permite el uso del micrófono. Autoriza **Accesibilidad** para pegar automáticamente y detectar la tecla Opción derecha.
-2. Elige [cómo transcribir](#motores). Si prefieres trabajar sin conexión, selecciona **En este Mac** y descarga **Parakeet v3**.
-3. En **Texto y pegado → Probar el pegado**, coloca el cursor, mantén pulsadas <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>Espacio</kbd>, di una frase y suelta. Este es el atajo inicial.
+1. Open **S → Settings → General**. Allow **Microphone** access to record. Grant **Accessibility** access for automatic pasting and the Right Option key.
+2. Choose an [engine](#engines). To work offline, select **On This Mac** and download **Parakeet TDT 0.6B v3**. To use ChatGPT, sign in with ChatGPT in Codex first.
+3. Click in a note or message. Hold <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>Space</kbd>, say a sentence, and release. Sermo pastes the final transcript at the cursor.
 
-Para usar una sola tecla, selecciona **Opción derecha (⌥)** en *Dictar* y **Mantener o doble toque** en *Activación*. Con esa configuración, la tecla Opción izquierda sigue libre.
+For one-key dictation, set **Dictation shortcut** to **Right Option (⌥)** and **Activation** to **Hold or double-tap** in General. Left Option stays free.
 
-| Para… | Haz esto |
+| Action | With Right Option configured |
 | --- | --- |
-| Dictar una frase | Mantén pulsada <kbd>⌥ derecha</kbd> y suelta al terminar. |
-| Dictar con las manos libres | Pulsa <kbd>⌥ derecha</kbd> dos veces. Un toque más termina el dictado. |
-| Pausar o terminar con el ratón | Pulsa **Ⅱ** para pausar o reanudar y **✓** para terminar. |
-| Descartar la grabación | Pulsa <kbd>Esc</kbd> o **×** mientras hablas. |
-| Volver a pegar el último texto | Pulsa <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd>. Puedes cambiarlo en **Texto y pegado**. |
+| Dictate a phrase | Hold <kbd>Right ⌥</kbd> and release to finish. |
+| Dictate hands-free | Double-tap <kbd>Right ⌥</kbd> to start. Tap once more to finish. |
+| Pause or finish with the mouse | Click **Ⅱ** to pause or resume and **✓** to finish. |
+| Discard a recording | Press <kbd>Esc</kbd> or click **×** while recording. |
+| Paste your last dictation | Press <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd>. Change this shortcut in **Text & Pasting**. |
 
-## Motores
+## Languages
 
-Cambia de motor desde la S de la barra superior o en **General**. Debajo del selector aparecen el idioma y las opciones del motor elegido. Cada dictado conserva el motor con el que empezó.
+English is the default on a fresh install. You can change each setting independently.
 
-| | En este Mac | ChatGPT |
+| What you want to change | Where to change it |
+| --- | --- |
+| Menus, settings, and the overlay | **General → App language**. Choose **English** or **Español**. Changes take effect immediately. |
+| The language you speak | **General → Dictation language**. Each engine remembers its own choice. Multilingual models also offer **Auto-detect**. |
+| The draft you see while speaking | **Voice & Language → Draft language**. Choose an Apple speech language and click **Download** if needed. The initial setting is English (US). |
+
+Upgrading preserves your previous dictation and draft languages. For example, you can keep Sermo in English while dictating in Spanish.
+
+## Engines
+
+Switch from the menu bar or **General** between recordings. Each recording uses the engine selected when you start.
+
+| | On This Mac | ChatGPT |
 | --- | --- | --- |
-| Requisitos | Descargar un modelo de voz una vez | Iniciar sesión con ChatGPT en Codex y tener conexión |
-| Audio | Se procesa en el Mac | Se envía a ChatGPT al terminar |
-| Idiomas | Parakeet v3, Ultra y Redux incluyen español. V2 solo admite inglés | Detección automática o idioma elegido en General |
-| Corrección | Modelo local opcional con MLX | Resultado de ChatGPT |
-| Si falla | El audio solo puede reintentarse en local | Puedes reintentarlo o elegir un modelo local |
+| Setup | Download a speech model once. No account required. | Sign in with ChatGPT in Codex. An internet connection is required. |
+| Audio | Processed on your Mac | Sent to ChatGPT when you finish |
+| Language | Parakeet v3, Ultra, and Redux are multilingual. V2 is English-only. | Auto-detection or a language of your choice |
+| Text cleanup | Optional local MLX model | ChatGPT’s transcript |
+| If transcription fails | Retry locally | Retry with ChatGPT or switch to a local model |
 
 > [!IMPORTANT]
-> La conexión con ChatGPT es **extraoficial**. Sermo usa [codex-asr](https://github.com/Wangnov/codex-asr) y la sesión de Codex de tu Mac. El servicio puede cambiar o dejar de estar disponible. El modo local funciona sin cuenta.
+> The ChatGPT integration is **unofficial**. Sermo uses [codex-asr](https://github.com/Wangnov/codex-asr) with your local Codex session. The service may change or become unavailable. ChatGPT is selected on first launch.
 
-**¿Por qué cambia alguna palabra al terminar?** El texto en directo es un borrador que Apple genera en el Mac con los idiomas de voz instalados. Al terminar, el motor elegido transcribe el audio completo. Ese resultado es el que se pega. Puedes desactivar el borrador en **Apariencia** sin cambiar de motor.
+**Why do some words change when I finish?** Apple’s speech recognizer produces the live draft on your Mac. When you finish, your chosen engine transcribes the full recording. Sermo pastes that second result. You can turn off **Live text** in **Appearance**.
 
-**¿Un nombre siempre sale mal?** En **Diccionario**, escribe por ejemplo `GitHub` como término y `git hub, guit jab` como variantes. Sermo aplica esas sustituciones en el Mac con ambos motores.
+**Does a name keep coming out wrong?** Open **Dictionary** and add `GitHub` as the preferred spelling with `git hub, get hub` as variants. Sermo applies replacements on your Mac with either engine.
 
-## Apariencia
+## Appearance
 
 <p align="center">
-  <img src="docs/assets/muesca.png" width="48%" alt="Diseño completo en la muesca con texto en directo, temporizador y controles">
-  <img src="docs/assets/onda.png" width="48%" alt="Diseño de solo onda en la parte inferior central">
+  <img src="docs/assets/notch.png" width="48%" alt="Full layout at the notch with a live draft, timer, waveform, and recording controls">
+  <img src="docs/assets/waveform.png" width="48%" alt="Waveform-only layout at the bottom center of the screen">
 </p>
 
-Elige la muesca o una de las seis posiciones flotantes. Activa por separado la onda, el punto rojo, el temporizador, los botones y el texto en directo. También puedes ocultar el panel o elegir entre once iconos para el Dock.
+Click the notch or any of six floating positions in the miniature display. Choose which elements to show and see the result as you edit, with the microphone off. You can hide the overlay entirely and keep using shortcuts.
 
-Pulsa **Probar en pantalla** para ver el diseño durante doce segundos con texto y niveles simulados, sin abrir el micrófono.
+**Ink** is the default icon. Pick from eleven Dock icons in **Appearance**. Finder keeps Ink and the menu bar uses a monochrome S.
 
-## Privacidad
+## Privacy
 
-- **Audio.** Sermo graba en memoria. Si una transcripción falla, puede conservar el audio hasta cinco minutos para reintentarla. Puedes descartarlo desde el menú. Un fallo local nunca envía audio a ChatGPT.
-- **Cancelación.** Pulsar <kbd>Esc</kbd> durante la grabación descarta el audio antes de enviarlo. Si la solicitud ya ha salido, Sermo intenta cancelarla y evita el pegado, pero no puede retirar el audio enviado.
-- **Portapapeles.** Si cambia la aplicación activa, Sermo deja el texto en el portapapeles. Puedes elegir *Solo copiar* o restaurar el contenido anterior tras el pegado automático.
-- **Historial.** Viene desactivado. El último texto queda en memoria hasta que lo reemplaces, lo olvides o salgas. Si activas el historial, se guardan en el Mac hasta 200 textos sin cifrar durante 24 horas, 7 días o 30 días.
+- **Audio** stays in memory while you record. If transcription fails, Sermo can retain the audio for up to five minutes for a retry. Discard it from the menu at any time. A local recording can only be retried locally.
+- **Cancellation** with <kbd>Esc</kbd> while recording discards the audio before upload. Once a request has started, Sermo tries to cancel it and prevents pasting. It can’t recall audio already sent.
+- **Clipboard** behavior is configurable. If Sermo detects that you switched apps or text fields, it copies the transcript for manual pasting. You can also choose **Copy only** or restore the previous clipboard after automatic pasting.
+- **History** is off by default. The last transcript stays in memory until you replace it, forget it, or quit. Optional history stores up to 200 plain-text transcripts locally for 24 hours, 7 days, or 30 days.
 
-Consulta la [guía de privacidad y funcionamiento](Codex/README.md#privacidad-y-funcionamiento) para conocer las rutas de almacenamiento y el uso de la sesión de Codex.
+See [Privacy and storage](Codex/README.md#privacy-and-storage) for file locations and details about the Codex session.
 
-## Desarrollo
+## Development
 
-El proyecto usa SwiftUI y AppKit. [Codex/App](Codex/App) coordina el dictado, [Codex/Core](Codex/Core) gestiona el audio y los motores, y [Codex/UI](Codex/UI) contiene los ajustes. En [Sermo](Sermo) están los componentes nativos compartidos, incluidos los modelos locales, los atajos y el panel. [project.yml](project.yml) indica qué archivos forman parte de la aplicación.
+Sermo uses SwiftUI and AppKit. [Codex/App](Codex/App) coordinates dictation, [Codex/Core](Codex/Core) handles audio and preferences, and [Codex/UI](Codex/UI) contains settings. [Sermo](Sermo) holds the shared native components, including local engines, shortcuts, and the overlay. [project.yml](project.yml) lists the sources in the app target.
 
 ```sh
 make test
 make test-menu test-clipboard test-overlay test-appearance
 ```
 
-Estas pruebas usan datos de ejemplo. Para probar una transcripción real con voz sintética y Parakeet v3 ya instalado, ejecuta `make test-local`. La [guía de pruebas](Codex/README.md#compilación-y-pruebas) detalla los demás comandos y cuándo se usa la red.
+These checks use sample data. With Parakeet v3 installed, run `make test-local` to transcribe synthetic English and Spanish speech on your Mac. The [testing guide](Codex/README.md#building-and-testing) covers the other commands and which ones may use the network.
 
-Sermo integra [FluidAudio](https://github.com/FluidInference/FluidAudio) para Parakeet, [MLX Swift LM](https://github.com/ml-explore/mlx-swift-lm) para la corrección local, [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) para los atajos y [codex-asr](https://github.com/Wangnov/codex-asr) para el modo ChatGPT.
+Built with [FluidAudio](https://github.com/FluidInference/FluidAudio), [MLX Swift LM](https://github.com/ml-explore/mlx-swift-lm), [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts), and [codex-asr](https://github.com/Wangnov/codex-asr).
