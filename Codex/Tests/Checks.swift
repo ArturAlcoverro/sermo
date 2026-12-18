@@ -16,6 +16,7 @@ struct Checks {
             defaults.removePersistentDomain(forName: suiteName)
             try? FileManager.default.removeItem(at: folder)
         }
+        checkLanguages()
         checkTriggers()
         checkRightOption()
         await checkLoginItem()
@@ -25,6 +26,45 @@ struct Checks {
         checkHistory(defaults, folder)
         try await checkProcess(folder)
         print("Pruebas de Sermo superadas.")
+    }
+
+    private static func checkLanguages() {
+        let suite = "es.sermo.languages." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        // Una instalación anterior usaba detección automática y un borrador en español.
+        defaults.set(true, forKey: "introduced")
+        defaults.set("ca", forKey: PrefKey.language)
+        defaults.set(true, forKey: PrefKey.rightOption)
+        Preferences.register(defaults)
+        precondition(AppLanguage.load(from: defaults) == .english)
+        precondition(Preferences(defaults).language == "ca")
+        precondition(EngineChoice.load(from: defaults).localLanguage == nil)
+        precondition(Preferences(defaults).previewLanguage == "es_ES")
+        precondition(defaults.bool(forKey: PrefKey.rightOption))
+
+        defaults.removePersistentDomain(forName: suite)
+        Preferences.register(defaults)
+        precondition(Preferences(defaults).language == "en")
+        precondition(Preferences(defaults).previewLanguage == "en_US")
+        precondition(EngineChoice.load(from: defaults).localLanguage == "en")
+        defaults.set(true, forKey: "introduced")
+        defaults.set(AppLanguage.spanish.rawValue, forKey: AppLanguage.preference)
+        Preferences.register(defaults)
+        precondition(AppLanguage.load(from: defaults) == .spanish)
+        precondition(Preferences(defaults).language == "en")
+        precondition(Preferences(defaults).previewLanguage == "en_US")
+        precondition(EngineChoice.load(from: defaults).language == "en")
+
+        let model = "Parakeet V3"
+        precondition(AppLanguage.english.text("Download \(model)") == "Download Parakeet V3")
+        precondition(AppLanguage.spanish.text("Download \(model)") == "Descargar Parakeet V3")
+        precondition(AppLanguage.spanish.languageName("auto") == "Detección automática")
+        precondition(AppLanguage.english.languageName("auto") == "Auto-detect")
+        precondition(AppLanguage.english.languageName("es") == "Spanish")
+        precondition(AppLanguage.spanish.languageName("en") == "Inglés")
+        print("✓ Idioma inicial, actualización, atajos e idiomas independientes")
     }
 
     @MainActor private static func checkLoginItem() async {
@@ -266,6 +306,7 @@ struct Checks {
         precondition(engine.setupError == .session)
         try Data("{}".utf8).write(to: auth)
         precondition(!engine.arguments(language: "auto").contains("--language"))
+        precondition(engine.arguments(language: "en").suffix(2) == ["--language", "en"])
         precondition(engine.arguments(language: "es").suffix(2) == ["--language", "es"])
         let samples = [Int16](repeating: 500, count: 160000)
         let result = try await engine.transcribe(samples, language: "es")

@@ -16,6 +16,7 @@ private enum ControlsBounds: PreferenceKey {
 }
 
 struct OverlayView: View {
+    @AppStorage(AppLanguage.preference) private var appLanguage = AppLanguage.english
     @ObservedObject var state: AppState
     @ObservedObject var model: OverlayModel
     let actions: OverlayActions
@@ -37,10 +38,12 @@ struct OverlayView: View {
                 .allowsHitTesting(false)
             }
             .coordinateSpace(name: "overlayPanel")
+            .environment(\.locale, appLanguage.locale)
+            .id(appLanguage)
     }
 }
 
-/// Una única vista para el dictado real, la prueba en pantalla y el editor de apariencia.
+/// Una única vista para el dictado real y la vista previa de Apariencia.
 struct OverlayCard: View {
     let layout: OverlayLayout
     let appearance: OverlayAppearance
@@ -112,7 +115,7 @@ struct OverlayCard: View {
                 header.frame(height: layout.headerHeight)
             }
             if showsText {
-                LiveText(text: displayedText, placeholder: sample.paused ? "En pausa" : "Escuchando…")
+                LiveText(text: displayedText, placeholder: sample.paused ? localized("Paused") : localized("Listening…"))
                     .padding(.top, hasHeader ? (layout.integrated ? OverlayLayout.textTopSpacing : 0) : 14)
                     .padding(.bottom, OverlayLayout.bottomPadding)
                     .padding(.horizontal, OverlayLayout.horizontalPadding)
@@ -188,7 +191,7 @@ struct OverlayCard: View {
                 Circle()
                     .fill(recording ? (sample.paused ? Color.orange : Color.red) : Color.white.opacity(0.25))
                     .frame(width: 7, height: 7)
-                    .accessibilityLabel(sample.paused ? "En pausa" : "Grabando")
+                    .accessibilityLabel(sample.paused ? localized("Paused") : localized("Recording"))
                     .accessibilityHidden(!recording)
             }
             if appearance.showsWave {
@@ -222,9 +225,9 @@ struct OverlayCard: View {
             if appearance.showsControls {
                 HStack(spacing: 4) {
                     IconButton(systemName: sample.paused ? "play.fill" : "pause.fill",
-                               help: sample.paused ? "Reanudar" : "Pausar", action: actions.togglePause)
-                    IconButton(systemName: "xmark", help: "Cancelar (Esc)", action: actions.cancel)
-                    IconButton(systemName: "checkmark", help: "Terminar dictado", action: actions.finish)
+                               help: sample.paused ? localized("Resume") : localized("Pause"), action: actions.togglePause)
+                    IconButton(systemName: "xmark", help: localized("Cancel (Esc)"), action: actions.cancel)
+                    IconButton(systemName: "checkmark", help: localized("Finish Dictation"), action: actions.finish)
                 }
                 .anchorPreference(key: ControlsBounds.self, value: .bounds) { $0 }
             }
@@ -243,17 +246,17 @@ struct OverlayCard: View {
                 CancelableProgress(cancel: actions.cancel)
                     .anchorPreference(key: ControlsBounds.self, value: .bounds) { $0 }
             } else {
-                ProgressIndicator().accessibilityLabel(sample.phase == .transcribing ? "Transcribiendo" : "Corrigiendo")
+                ProgressIndicator().accessibilityLabel(sample.phase == .transcribing ? localized("Transcribing") : localized("Correcting"))
             }
         case .done(let pasted):
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                Text(pasted ? "Pegado" : "Copiado")
+                Text(pasted ? localized("Pasted") : localized("Copied"))
             }
         case .failed:
             HStack(spacing: 6) {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                Text("Aviso")
+                Text(localized("Notice"))
             }
         case .recording, .idle:
             EmptyView()
@@ -302,8 +305,8 @@ private struct CancelableProgress: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .accessibilityLabel("Cancelar transcripción")
-        .help("Cancelar transcripción (Esc)")
+        .accessibilityLabel(localized("Cancel transcription"))
+        .help(localized("Cancel transcription (Esc)"))
     }
 }
 

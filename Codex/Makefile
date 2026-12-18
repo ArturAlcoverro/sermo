@@ -38,17 +38,24 @@ test:
 .PHONY: test-menu
 test-menu:
 	mkdir -p $(BUILD)
+	cp -R Codex/Resources/{en,es}.lproj $(BUILD)/
 	swiftc -parse-as-library -module-cache-path $(BUILD)/Cache -warnings-as-errors \
-	    Codex/UI/MenuShortcuts.swift Codex/Tests/MenuCheck.swift -o $(BUILD)/menu-check
-	$(BUILD)/menu-check
+	    Codex/Core/AppLanguage.swift Codex/UI/MenuShortcuts.swift Codex/Tests/MenuCheck.swift -o $(BUILD)/menu-check
+	$(BUILD)/menu-check -appLanguage en -AppleLanguages '(es)'
+	$(BUILD)/menu-check -appLanguage es -AppleLanguages '(en)'
 
 .PHONY: test-clipboard
 test-clipboard:
 	mkdir -p $(BUILD)
 	swiftc -parse-as-library -module-cache-path $(BUILD)/Cache -warnings-as-errors \
-	    Codex/Core/Preferences.swift Sermo/Core/PersonalDictionary.swift Sermo/System/{Permissions,TextInserter}.swift \
+	    Codex/Core/{AppLanguage,Preferences}.swift Sermo/Core/PersonalDictionary.swift Sermo/System/{Permissions,TextInserter}.swift \
 	    Codex/Tests/ClipboardCheck.swift -o $(BUILD)/clipboard-check
 	$(BUILD)/clipboard-check
+
+$(BUILD)/english.wav:
+	mkdir -p $(BUILD)
+	say -v Samantha -o "$(BUILD)/english.aiff" "This is a test of English dictation. See you at the office tomorrow at ten."
+	afconvert -f WAVE -d LEI16@16000 -c 1 "$(BUILD)/english.aiff" "$(BUILD)/english.wav"
 
 $(BUILD)/frase.wav:
 	mkdir -p $(BUILD)
@@ -58,17 +65,18 @@ $(BUILD)/frase.wav:
 test-audio: build $(BUILD)/frase.wav
 	"$(APP)/Contents/MacOS/Sermo" --transcribe "$(BUILD)/frase.wav"
 
-test-local: build $(BUILD)/frase.wav
-	CODEX_HOME="$(CURDIR)/$(BUILD)/no-session" "$(APP)/Contents/MacOS/Sermo" --local "$(BUILD)/frase.wav"
+test-local: build $(BUILD)/english.wav $(BUILD)/frase.wav
+	CODEX_HOME="$(CURDIR)/$(BUILD)/no-session" "$(APP)/Contents/MacOS/Sermo" --local "$(BUILD)/english.wav" -localLanguage en
+	CODEX_HOME="$(CURDIR)/$(BUILD)/no-session" "$(APP)/Contents/MacOS/Sermo" --local "$(BUILD)/frase.wav" -localLanguage es
 
 test-local-correct: build $(BUILD)/frase.wav
-	CODEX_HOME="$(CURDIR)/$(BUILD)/no-session" "$(APP)/Contents/MacOS/Sermo" --local-correct "$(BUILD)/frase.wav"
+	CODEX_HOME="$(CURDIR)/$(BUILD)/no-session" "$(APP)/Contents/MacOS/Sermo" --local-correct "$(BUILD)/frase.wav" -localLanguage es
 
 .PHONY: test-appearance
 test-appearance:
 	mkdir -p $(BUILD)
 	swiftc -parse-as-library -module-cache-path $(BUILD)/Cache -warnings-as-errors \
-	    Sermo/Core/AppState.swift Sermo/UI/Overlay/*.swift Codex/UI/{AppearancePane,AppearancePreview,DockIconPicker}.swift \
+	    Codex/Core/AppLanguage.swift Sermo/Core/AppState.swift Sermo/UI/Overlay/*.swift Codex/UI/{AppearancePane,AppearancePreview,DockIconPicker}.swift \
 	    Codex/Tests/AppearanceCheck.swift -o $(BUILD)/appearance-check
 	$(BUILD)/appearance-check
 
@@ -76,13 +84,15 @@ test-appearance:
 test-overlay:
 	mkdir -p $(BUILD)
 	swiftc -parse-as-library -module-cache-path $(BUILD)/Cache -warnings-as-errors \
-	    Sermo/Core/{AppState,PersonalDictionary}.swift Sermo/UI/Overlay/*.swift Codex/Core/Preferences.swift \
+	    Sermo/Core/{AppState,PersonalDictionary}.swift Sermo/UI/Overlay/*.swift Codex/Core/{AppLanguage,Preferences}.swift \
 	    Codex/App/OverlaySettings.swift Codex/Tests/OverlayCheck.swift -o $(BUILD)/overlay-check
 	$(BUILD)/overlay-check
 
 .PHONY: test-live
 test-live:
 	mkdir -p $(BUILD)
+	say -v Samantha -o "$(BUILD)/voice.aiff" "This is a test of English dictation. See you at the office tomorrow at ten."
+	afconvert -f WAVE -d LEI16@48000 -c 1 "$(BUILD)/voice.aiff" "$(BUILD)/voice.wav"
 	say -v Mónica -o "$(BUILD)/voz.aiff" "Esta es una prueba de dictado en castellano. Mañana a las cinco nos vemos en la oficina."
 	afconvert -f WAVE -d LEI16@48000 -c 1 "$(BUILD)/voz.aiff" "$(BUILD)/voz.wav"
 	swiftc -parse-as-library -module-cache-path $(BUILD)/Cache -warnings-as-errors \

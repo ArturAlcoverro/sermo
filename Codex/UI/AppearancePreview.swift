@@ -48,7 +48,7 @@ struct AppearancePreview: View {
                     let sample = OverlaySnapshot(
                         phase: .recording, elapsed: 12,
                         levels: OverlaySnapshot.sampleLevels(at: 0.1),
-                        text: "Nos vemos mañana a las diez en la oficina…",
+                        text: localized("See you at the office tomorrow at ten…"),
                         demoStart: active && !reduceMotion ? start : nil
                     )
                     OverlayCard(layout: layout, appearance: appearance, sample: sample)
@@ -59,14 +59,14 @@ struct AppearancePreview: View {
                         .allowsHitTesting(false)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Vista previa del panel")
+                .accessibilityLabel(localized("Overlay preview"))
                 .accessibilityValue(appearance.position.title)
             } else {
                 Color.black.opacity(0.24)
                 VStack(spacing: 6) {
                     Image(systemName: "eye.slash").font(.title2)
-                    Text(appearance.isEnabled ? "Sin elementos al dictar" : "Panel oculto").font(.headline)
-                    Text(appearance.isEnabled ? "Elige un diseño o activa algún elemento." : "Los atajos y el menú siguen activos.")
+                    Text(appearance.isEnabled ? localized("No elements selected") : localized("Overlay hidden")).font(.headline)
+                    Text(appearance.isEnabled ? localized("Choose a layout or turn on an element.") : localized("Shortcuts and the menu bar still work."))
                         .font(.callout).opacity(0.88)
                 }
                 .foregroundStyle(.white)

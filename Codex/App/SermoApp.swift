@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct SermoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @AppStorage(AppLanguage.preference) private var appLanguage = AppLanguage.english
     @ObservedObject private var state = AppState.shared
 
     init() { Preferences.register() }
@@ -11,6 +12,8 @@ struct SermoApp: App {
     var body: some Scene {
         MenuBarExtra {
             DictationMenu()
+                .environment(\.locale, appLanguage.locale)
+                .id(appLanguage)
         } label: {
             if let icon {
                 Image(systemName: icon).accessibilityLabel("Sermo")
@@ -44,37 +47,37 @@ private struct DictationMenu: View {
     var body: some View {
         Text("Sermo")
         if state.phase == .recording {
-            Button("Terminar dictado") { controller.finish() }
-            Button(state.isPaused ? "Reanudar" : "Pausar") { controller.togglePause() }
+            Button(localized("Finish Dictation")) { controller.finish() }
+            Button(state.isPaused ? localized("Resume") : localized("Pause")) { controller.togglePause() }
         } else if !state.phase.isBusy {
-            Button("Empezar dictado") { controller.toggleFromMenu() }
-                .shortcutBadge(rightOption ? "⌥ derecha" : controller.dictateShortcut)
-                .accessibilityHint(rightOption ? "Opción derecha" : controller.dictateShortcut ?? "")
+            Button(localized("Start Dictation")) { controller.toggleFromMenu() }
+                .shortcutBadge(rightOption ? localized("Right ⌥") : controller.dictateShortcut)
+                .accessibilityHint(rightOption ? localized("Right Option") : controller.dictateShortcut ?? "")
         } else {
-            Text(state.phase == .correcting ? "Corrigiendo en este Mac…" : "Transcribiendo con \(service.choice.name)…")
+            Text(state.phase == .correcting ? localized("Correcting on this Mac…") : localized("Transcribing with \(service.choice.name)…"))
         }
         if state.phase.isBusy {
-            Button("Cancelar") { controller.cancel() }.shortcutBadge("Esc")
+            Button(localized("Cancel")) { controller.cancel() }.shortcutBadge("Esc")
         } else {
-            if let error = controller.lastError { Text(error) }
+            if let error = controller.lastError { Text(error.localizedDescription) }
             if controller.canRetry {
                 if let source = controller.retainedSource, service.choice.allowsRetry(from: source) {
-                    Button("Reintentar con \(service.choice.name)") { controller.retry() }
+                    Button(localized("Retry with \(service.choice.name)")) { controller.retry() }
                 } else {
-                    Text("Selecciona «En este Mac» para reintentar el dictado local.")
+                    Text(localized("Choose On This Mac to retry this local dictation."))
                 }
-                Button("Descartar el audio") { controller.discardRetry() }
+                Button(localized("Discard Audio")) { controller.discardRetry() }
             }
             if controller.lastText != nil {
                 Divider()
-                Button("Copiar el último dictado") { controller.pasteLast(copyOnly: true) }
-                Button("Pegar el último dictado") { controller.pasteLast() }
+                Button(localized("Copy Last Dictation")) { controller.pasteLast(copyOnly: true) }
+                Button(localized("Paste Last Dictation")) { controller.pasteLast() }
                     .shortcutBadge(controller.pasteShortcut)
-                Button("Olvidar el último dictado") { controller.forgetLast() }
+                Button(localized("Forget Last Dictation")) { controller.forgetLast() }
             }
         }
         Divider()
-        Menu("Transcripción · \(service.choice.name)") {
+        Menu(localized("Transcription · \(service.choice.name)")) {
             ForEach(TranscriptionSource.allCases) { source in
                 Button {
                     service.changeSource(source)

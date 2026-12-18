@@ -7,13 +7,13 @@ enum OverlayPosition: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .notch: "En la muesca"
-        case .topLeft: "Arriba a la izquierda"
-        case .top: "Arriba en el centro"
-        case .topRight: "Arriba a la derecha"
-        case .bottomLeft: "Abajo a la izquierda"
-        case .bottom: "Abajo en el centro"
-        case .bottomRight: "Abajo a la derecha"
+        case .notch: localized("At the notch")
+        case .topLeft: localized("Top left")
+        case .top: localized("Top center")
+        case .topRight: localized("Top right")
+        case .bottomLeft: localized("Bottom left")
+        case .bottom: localized("Bottom center")
+        case .bottomRight: localized("Bottom right")
         }
     }
 
@@ -69,11 +69,17 @@ struct OverlayAppearance: Equatable {
     }
 
     enum Preset: String, CaseIterable, Identifiable {
-        case full = "Completo"
-        case compact = "Compacto"
-        case wave = "Solo onda"
+        case full, compact, wave
 
         var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .full: localized("Full")
+            case .compact: localized("Compact")
+            case .wave: localized("Waveform only")
+            }
+        }
+
         var symbol: String {
             switch self {
             case .full: "rectangle.and.text.magnifyingglass"

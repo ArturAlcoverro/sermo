@@ -4,6 +4,7 @@ enum PrefKey {
     static let dictionaryTerms = "dictionaryTerms"
     static let dictionary = "dictionary"
     static let language = "language"
+    static let localLanguage = "localLanguage"
     static let preview = "preview"
     static let previewLanguage = "previewLanguage"
     static let deviceUID = "deviceUID"
@@ -25,16 +26,30 @@ enum OutputMode: String { case paste, clipboard }
 enum TriggerMode: String { case automatic, hold, toggle, doubleTap, holdAndDoubleTap }
 
 struct Preferences {
-    static let languages = [
-        ("auto", "Detección automática"), ("es", "Español"), ("ca", "Catalán"),
-        ("en", "Inglés"), ("fr", "Francés"), ("de", "Alemán"), ("it", "Italiano"),
-        ("pt", "Portugués"), ("eu", "Euskera"), ("gl", "Gallego"), ("nl", "Neerlandés"),
-        ("pl", "Polaco"), ("ja", "Japonés"), ("zh", "Chino"), ("ko", "Coreano")
-    ]
+    static let defaultLanguage = "en"
+    static let defaultPreviewLanguage = "en_US"
 
-    static func register() {
-        UserDefaults.standard.register(defaults: [
-            PrefKey.language: "auto", PrefKey.preview: true, PrefKey.previewLanguage: "es_ES",
+    static var languages: [(String, String)] {
+        let interface = AppLanguage.load()
+        return ["auto", "en", "es", "ca", "fr", "de", "it", "pt", "eu", "gl", "nl", "pl", "ja", "zh", "ko"]
+            .map { ($0, interface.languageName($0)) }
+    }
+
+    static func register(_ defaults: UserDefaults = .standard) {
+        // Antes de 2.1, los idiomas implícitos no se escribían en las preferencias.
+        // Conservamos esos valores al actualizar sin afectar a instalaciones nuevas.
+        if defaults.object(forKey: AppLanguage.preference) == nil {
+            if defaults.bool(forKey: "introduced") {
+                for (key, value) in [(PrefKey.language, "auto"), (PrefKey.localLanguage, "auto"),
+                                     (PrefKey.previewLanguage, "es_ES")] where defaults.object(forKey: key) == nil {
+                    defaults.set(value, forKey: key)
+                }
+            }
+            defaults.set(AppLanguage.english.rawValue, forKey: AppLanguage.preference)
+        }
+        defaults.register(defaults: [
+            PrefKey.language: defaultLanguage, PrefKey.localLanguage: defaultLanguage,
+            PrefKey.preview: true, PrefKey.previewLanguage: defaultPreviewLanguage,
             PrefKey.deviceUID: "", PrefKey.avoidBluetooth: true, PrefKey.mode: TriggerMode.automatic.rawValue,
             PrefKey.useFn: false, PrefKey.output: OutputMode.paste.rawValue, PrefKey.restore: true,
             PrefKey.sound: true, PrefKey.volume: 0.35, PrefKey.historyDays: 0,
@@ -53,8 +68,8 @@ struct Preferences {
     let dictionary: [DictionaryTerm]
 
     init(_ d: UserDefaults = .standard) {
-        language = d.string(forKey: PrefKey.language) ?? "auto"
-        previewLanguage = d.string(forKey: PrefKey.previewLanguage) ?? "es_ES"
+        language = d.string(forKey: PrefKey.language) ?? Self.defaultLanguage
+        previewLanguage = d.string(forKey: PrefKey.previewLanguage) ?? Self.defaultPreviewLanguage
         deviceUID = d.string(forKey: PrefKey.deviceUID) ?? ""
         avoidBluetooth = d.bool(forKey: PrefKey.avoidBluetooth)
         output = OutputMode(rawValue: d.string(forKey: PrefKey.output) ?? "") ?? .paste

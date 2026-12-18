@@ -7,11 +7,11 @@ struct DictionarySettingsView: View {
         Form {
             Section {
                 if terms.isEmpty {
-                    Text("Aún no hay términos.").foregroundStyle(.secondary)
+                    Text(localized("No terms yet.")).foregroundStyle(.secondary)
                 } else {
                     HStack(spacing: 10) {
-                        Text("Se escribe").frame(width: 160, alignment: .leading)
-                        Text("Se suele transcribir como")
+                        Text(localized("Preferred spelling")).frame(width: 160, alignment: .leading)
+                        Text(localized("Often transcribed as"))
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -25,14 +25,14 @@ struct DictionarySettingsView: View {
                 Button {
                     terms.append(DictionaryTerm(term: ""))
                 } label: {
-                    Label("Añadir término", systemImage: "plus")
+                    Label(localized("Add Term"), systemImage: "plus")
                 }
                 .buttonStyle(.borderless)
             } header: {
-                Text("Vocabulario personal")
+                Text(localized("Personal vocabulary"))
             } footer: {
                 #if SERMO_CODEX
-                Text("Escribe el nombre o la frase que quieres obtener y añade las variantes separadas por comas. Sermo las sustituye en el Mac tras la transcripción, con cualquier motor. El diccionario se guarda aquí.")
+                Text(localized("Enter the spelling you want and separate variants with commas. Sermo saves your dictionary on this Mac and applies replacements after transcription with either engine."))
                     .font(.caption).foregroundStyle(.secondary)
                 #else
                 Text("Nombres propios, marcas o jerga que el modelo de voz escribe mal. Las variantes (separadas por comas) se sustituyen nada más transcribir, también en el texto en vivo. Además, todos los términos se le pasan al LLM de corrección para que detecte otras variantes parecidas.")
@@ -56,15 +56,15 @@ private struct TermRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            TextField("Término", text: $term.term, prompt: Text("Sermo"))
+            TextField(localized("Term"), text: $term.term, prompt: Text("Sermo"))
                 .frame(width: 160)
-            TextField("Variantes", text: $variantsText, prompt: Text("sermón, ser mo"))
+            TextField(localized("Variants"), text: $variantsText, prompt: Text(localized("sermon, sir mo")))
             Button(action: onDelete) {
                 Image(systemName: "minus.circle")
             }
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
-            .help("Eliminar término")
+            .help(localized("Remove term"))
         }
         .labelsHidden()
         .onAppear { variantsText = term.variants.joined(separator: ", ") }

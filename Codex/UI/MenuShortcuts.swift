@@ -14,8 +14,8 @@ enum MenuCommand: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .settings: "Ajustes…"
-        case .quit: "Salir de Sermo"
+        case .settings: localized("Settings…")
+        case .quit: localized("Quit Sermo")
         }
     }
 

@@ -21,10 +21,10 @@ enum SpeechModelOption: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .parakeetV3: return "Multilingüe · Incluye español · 480 MB aprox."
-        case .parakeetUltra: return "Multilingüe · Variante de alta precisión"
-        case .parakeetRedux: return "Multilingüe · Versión ligera · 220 MB aprox."
-        case .parakeetV2: return "Solo inglés"
+        case .parakeetV3: return localized("Multilingual · About 480 MB")
+        case .parakeetUltra: return localized("Multilingual · High accuracy")
+        case .parakeetRedux: return localized("Multilingual · Lightweight · About 220 MB")
+        case .parakeetV2: return localized("English only")
         }
     }
 }
@@ -32,16 +32,11 @@ enum SpeechModelOption: String, CaseIterable, Identifiable {
 /// Idiomas que se pueden fijar como pista para Parakeet (filtra tokens de otros alfabetos).
 /// "auto" deja que el modelo lo detecte, que suele ser lo mejor si mezclas idiomas.
 enum DictationLanguage {
-    static let options: [(code: String, name: String)] = [
-        ("auto", "Detección automática"),
-        ("es", "Español"),
-        ("en", "Inglés"),
-        ("fr", "Francés"),
-        ("de", "Alemán"),
-        ("it", "Italiano"),
-        ("pt", "Portugués"),
-        ("nl", "Neerlandés"),
-    ]
+    static let codes = ["auto", "en", "es", "fr", "de", "it", "pt", "nl"]
+    static var options: [(code: String, name: String)] {
+        let interface = AppLanguage.load()
+        return codes.map { ($0, interface.languageName($0)) }
+    }
 }
 
 /// Modelos MLX sugeridos para la corrección. Se puede escribir cualquier repo de
@@ -53,11 +48,13 @@ struct LLMPreset: Identifiable, Hashable {
 
     static let defaultModelId = "mlx-community/Qwen3.5-0.8B-MLX-4bit"
 
-    static let all: [LLMPreset] = [
-        LLMPreset(id: defaultModelId, name: "Qwen3.5 0.8B (4-bit)", note: "~600 MB. Muy rápido."),
-        LLMPreset(id: "mlx-community/Qwen3.5-2B-4bit", name: "Qwen3.5 2B (4-bit)", note: "~1.5 GB. Mejor calidad."),
-        LLMPreset(id: "mlx-community/Qwen3-1.7B-4bit", name: "Qwen3 1.7B (4-bit)", note: "~1 GB."),
-        LLMPreset(id: "mlx-community/gemma-3-1b-it-qat-4bit", name: "Gemma 3 1B QAT (4-bit)", note: "~700 MB."),
-        LLMPreset(id: "mlx-community/Llama-3.2-1B-Instruct-4bit", name: "Llama 3.2 1B (4-bit)", note: "~700 MB."),
-    ]
+    static var all: [LLMPreset] {
+        [
+            LLMPreset(id: defaultModelId, name: "Qwen3.5 0.8B (4-bit)", note: localized("~600 MB. Very fast.")),
+            LLMPreset(id: "mlx-community/Qwen3.5-2B-4bit", name: "Qwen3.5 2B (4-bit)", note: localized("~1.5 GB. Higher quality.")),
+            LLMPreset(id: "mlx-community/Qwen3-1.7B-4bit", name: "Qwen3 1.7B (4-bit)", note: "~1 GB."),
+            LLMPreset(id: "mlx-community/gemma-3-1b-it-qat-4bit", name: "Gemma 3 1B QAT (4-bit)", note: "~700 MB."),
+            LLMPreset(id: "mlx-community/Llama-3.2-1B-Instruct-4bit", name: "Llama 3.2 1B (4-bit)", note: "~700 MB."),
+        ]
+    }
 }

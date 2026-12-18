@@ -12,10 +12,10 @@ struct AppearancePane: View {
                         AppearancePreview(appearance: appearance)
                             .frame(height: min(250, max(132, proxy.size.height - 346)))
                         HStack(spacing: 12) {
-                            Toggle("Mostrar panel", isOn: $appearance.isEnabled)
+                            Toggle(localized("Show overlay"), isOn: $appearance.isEnabled)
                                 .toggleStyle(.switch).controlSize(.small)
                                 .font(.body.weight(.medium))
-                                .help("Los atajos y el menú siguen funcionando con el panel oculto.")
+                                .help(localized("Shortcuts and the menu bar still work when the overlay is hidden."))
                             Spacer(minLength: 0)
                             presetPicker.disabled(!appearance.isEnabled)
                         }
@@ -42,7 +42,7 @@ struct AppearancePane: View {
 
     private var presetPicker: some View {
         HStack(spacing: 8) {
-            Text("Diseño").foregroundStyle(.secondary)
+            Text(localized("Layout")).foregroundStyle(.secondary)
             Menu {
                 ForEach(OverlayAppearance.Preset.allCases) { preset in
                     Button {
@@ -50,34 +50,34 @@ struct AppearancePane: View {
                             appearance = appearance.using(preset)
                         }
                     } label: {
-                        Label(preset.rawValue, systemImage: appearance.preset == preset ? "checkmark" : preset.symbol)
+                        Label(preset.title, systemImage: appearance.preset == preset ? "checkmark" : preset.symbol)
                     }
                 }
             } label: {
-                Text(appearance.preset?.rawValue ?? "Personalizado")
+                Text(appearance.preset?.title ?? localized("Custom"))
             }
             .frame(width: 132)
-            .help("Aplicar un diseño sin cambiar la posición")
-            .accessibilityLabel("Diseño del panel")
-            .accessibilityValue(appearance.preset?.rawValue ?? "Personalizado")
+            .help(localized("Apply a layout without changing the position"))
+            .accessibilityLabel(localized("Overlay layout"))
+            .accessibilityValue(appearance.preset?.title ?? localized("Custom"))
         }
     }
 
     private var elements: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Elementos").font(.headline).frame(height: 22)
+            Text(localized("Elements")).font(.headline).frame(height: 22)
             VStack(spacing: 0) {
-                element("Onda de voz", "waveform", $appearance.showsWave)
+                element(localized("Waveform"), "waveform", $appearance.showsWave)
                 Divider().padding(.leading, 26)
-                element("Punto rojo", "record.circle", $appearance.showsDot)
+                element(localized("Red dot"), "record.circle", $appearance.showsDot)
                 Divider().padding(.leading, 26)
-                element("Temporizador", "timer", $appearance.showsTimer)
+                element(localized("Timer"), "timer", $appearance.showsTimer)
                 Divider().padding(.leading, 26)
-                element("Botones de control", "pause.circle", $appearance.showsControls)
-                    .help("Pausar, cancelar y terminar. Los atajos siguen activos.")
+                element(localized("Controls"), "pause.circle", $appearance.showsControls)
+                    .help(localized("Pause, cancel, or finish dictation. Shortcuts stay active."))
                 Divider().padding(.leading, 26)
-                element("Texto en directo", "text.alignleft", $appearance.showsPreview)
-                    .help("Muestra un borrador local mientras hablas.")
+                element(localized("Live text"), "text.alignleft", $appearance.showsPreview)
+                    .help(localized("See an on-device draft as you speak."))
             }
             .padding(.vertical, 3)
             .padding(.horizontal, 12)
@@ -127,7 +127,7 @@ private struct PositionPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Posición").font(.headline).frame(height: 22)
+            Text(localized("Position")).font(.headline).frame(height: 22)
             VStack(spacing: 10) {
                 GeometryReader { proxy in
                     let map = PositionMap(size: proxy.size)
@@ -153,7 +153,7 @@ private struct PositionPicker: View {
                             .buttonStyle(.plain)
                             .accessibilityLabel(position.title)
                             .accessibilityAddTraits(position == selection ? .isSelected : [])
-                            .help(position == .notch ? "En pantallas sin muesca se muestra arriba en el centro." : position.title)
+                            .help(position == .notch ? localized("On displays without a notch, the overlay appears at the top center.") : position.title)
                             .offset(x: area.minX, y: area.minY)
                         }
                     }

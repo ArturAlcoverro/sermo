@@ -35,15 +35,15 @@ enum TranscriptionError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .missingTool: "Falta codex-asr. Vuelve a instalar Sermo."
-        case .session: "Abre Codex y vuelve a iniciar sesión con ChatGPT."
-        case .network: "No se pudo conectar con ChatGPT. Comprueba tu conexión."
-        case .limit: "ChatGPT ha alcanzado el límite de uso. Inténtalo más tarde."
-        case .service: "ChatGPT no pudo transcribir el audio. Vuelve a intentarlo."
-        case .invalid: "La respuesta de la transcripción no tiene el formato esperado."
-        case .silent: "No se ha detectado voz. Comprueba el micrófono."
-        case .audio: "No se pudo leer el audio del micrófono."
-        case .tooShort: "Grabación demasiado corta."
+        case .missingTool: localized("codex-asr is missing. Reinstall Sermo.")
+        case .session: localized("Open Codex and sign in with ChatGPT again.")
+        case .network: localized("Couldn’t reach ChatGPT. Check your internet connection.")
+        case .limit: localized("You’ve reached the ChatGPT usage limit. Try again later.")
+        case .service: localized("ChatGPT couldn’t transcribe the audio. Try again.")
+        case .invalid: localized("Unexpected transcription response.")
+        case .silent: localized("No speech detected. Check your microphone.")
+        case .audio: localized("Couldn’t read audio from the microphone.")
+        case .tooShort: localized("The recording was too short.")
         }
     }
 

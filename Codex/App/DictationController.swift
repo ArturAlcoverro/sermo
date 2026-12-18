@@ -3,6 +3,19 @@ import AVFoundation
 import Speech
 import KeyboardShortcuts
 
+private enum RecordingFailure: LocalizedError {
+    case microphoneAccess, interrupted(recoverable: Bool), localOnly
+
+    var errorDescription: String? {
+        switch self {
+        case .microphoneAccess: localized("Allow microphone access in System Settings.")
+        case .interrupted(true): localized("Recording interrupted. Check your microphone. You can recover the audio from the menu.")
+        case .interrupted(false): localized("Recording interrupted. Check your microphone.")
+        case .localOnly: localized("This recording is local. Choose On This Mac to retry.")
+        }
+    }
+}
+
 @MainActor
 final class DictationController: ObservableObject {
     static let shared = DictationController()
@@ -28,7 +41,7 @@ final class DictationController: ObservableObject {
     private var retained: [Int16]?
     @Published private(set) var canRetry = false
     @Published private(set) var lastText: String?
-    @Published private(set) var lastError: String?
+    @Published private(set) var lastError: Error?
     @Published private(set) var dictateShortcut: String?
     @Published private(set) var pasteShortcut: String?
     @Published var appearance = OverlayAppearance.load() {
@@ -158,12 +171,12 @@ final class DictationController: ObservableObject {
             Task {
                 let allowed = await Permissions.requestMicrophone()
                 guard !state.phase.isBusy else { return }
-                if !allowed { fail("Activa el micrófono en Ajustes del Sistema.") }
+                if !allowed { fail(RecordingFailure.microphoneAccess) }
                 else { AppDelegate.shared?.showSettings() }
             }
             return
         default:
-            fail("Activa el micrófono en Ajustes del Sistema.")
+            fail(RecordingFailure.microphoneAccess)
             Permissions.openMicrophoneSettings()
             return
         }
@@ -257,7 +270,7 @@ final class DictationController: ObservableObject {
         guard state.phase == .recording else { return }
         let samples = stopCapture()
         if samples.count >= PCM.minimum { retainForRetry(samples) }
-        fail("Grabación interrumpida. Revisa el micrófono." + (canRetry ? " Puedes recuperar el audio desde el menú." : ""))
+        fail(RecordingFailure.interrupted(recoverable: canRetry))
     }
 
     func finish() {
@@ -272,7 +285,7 @@ final class DictationController: ObservableObject {
         guard !state.phase.isBusy, let samples = retained, let retainedSource else { return }
         let next = transcription.choice
         guard next.allowsRetry(from: retainedSource) else {
-            fail("Este audio se grabó en modo local. Elige «En este Mac» para reintentarlo.")
+            fail(RecordingFailure.localOnly)
             return
         }
         if let error = transcription.setupError { fail(error); return }
@@ -333,7 +346,7 @@ final class DictationController: ObservableObject {
     func pasteLast(copyOnly: Bool = false) {
         guard !state.phase.isBusy else { return }
         guard let lastText else {
-            flash(.failed("Todavía no hay ningún dictado para pegar."))
+            flash(.failed(localized("There’s no dictation to paste yet.")))
             return
         }
         let mode: OutputMode = copyOnly || !PasteTarget().isCurrent ? .clipboard : .paste
@@ -356,11 +369,9 @@ final class DictationController: ObservableObject {
         overlay.hide()
     }
 
-    private func fail(_ error: Error) { fail(error.localizedDescription) }
-
-    private func fail(_ message: String) {
-        lastError = message
-        flash(.failed(message))
+    private func fail(_ error: Error) {
+        lastError = error
+        flash(.failed(error.localizedDescription))
     }
 
     private func flash(_ phase: DictationPhase, message: String = "") {

@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleDevelopmentRegion</key><string>es</string>
+    <key>CFBundleDevelopmentRegion</key><string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key><string>$(PRODUCT_NAME)</string>
     <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
     <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
@@ -14,7 +14,7 @@
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
     <key>LSUIElement</key><true/>
-    <key>NSMicrophoneUsageDescription</key><string>Sermo graba tu dictado. Con un modelo local el audio se queda en el Mac. Si eliges ChatGPT, se envía al terminar. Esc cancela.</string>
-    <key>NSAccessibilityUsageDescription</key><string>Permite pegar el dictado en la aplicación activa y detectar las teclas Opción derecha y Fn.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Sermo records your voice for dictation. With a local model, audio stays on this Mac. If you choose ChatGPT, Sermo sends the recording when you finish. Press Esc to cancel.</string>
+    <key>NSAccessibilityUsageDescription</key><string>Sermo uses Accessibility to paste text into the active app and detect the Right Option and Fn keys.</string>
 </dict>
 </plist>

@@ -24,13 +24,13 @@ actor ParakeetEngine: SpeechToTextEngine {
 
     func load(progress: @escaping LoadProgress) async throws {
         if manager != nil { return }
-        progress(nil, "Preparando \(displayName)…")
+        progress(nil, localized("Preparing \(displayName)…"))
         // Las descargas se hacen exclusivamente al pulsar «Descargar» en Ajustes.
         // Una caché incompleta no debe provocar una petición de red al dictar.
         let directory = AsrModels.defaultCacheDirectory(for: version)
         let models = try AsrModels.loadLocal(from: directory, version: version)
         try Task.checkCancellation()
-        progress(nil, "Cargando \(displayName) en el Neural Engine…")
+        progress(nil, localized("Loading \(displayName) on the Neural Engine…"))
         let manager = AsrManager(config: .default)
         try await manager.loadModels(models)
         self.manager = manager
@@ -67,8 +67,8 @@ enum EngineError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notLoaded: return "El modelo no está cargado."
-        case .badResponse(let detail): return "Respuesta inesperada del modelo: \(detail)"
+        case .notLoaded: return localized("The model is not loaded.")
+        case .badResponse(let detail): return localized("Unexpected model response (\(detail))")
         }
     }
 }

@@ -189,6 +189,6 @@ final class Recorder {
 
     enum DeviceError: LocalizedError {
         case missing
-        var errorDescription: String? { "Micrófono no disponible. Elige otro en los ajustes de Sermo." }
+        var errorDescription: String? { localized("Microphone unavailable. Choose another in Sermo settings.") }
     }
 }

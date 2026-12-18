@@ -27,12 +27,12 @@ struct OpenAICompatibleCorrector: TextCorrector {
     }
 
     func load(progress: @escaping LoadProgress) async throws {
-        progress(nil, "Comprobando el servidor…")
+        progress(nil, localized("Checking server…"))
         _ = try await correct("hola", systemPrompt: "Repite el texto tal cual.")
     }
 
     func correct(_ text: String, systemPrompt: String) async throws -> String {
-        guard let endpoint else { throw EngineError.badResponse("URL no válida: \(baseURL)") }
+        guard let endpoint else { throw EngineError.badResponse(localized("Invalid URL “\(baseURL)”")) }
         var request = URLRequest(url: endpoint, timeoutInterval: 60)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

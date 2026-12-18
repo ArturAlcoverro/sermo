@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Sermo records your voice for dictation. With a local model, audio stays on this Mac. If you choose ChatGPT, Sermo sends the recording when you finish. Press Esc to cancel.";
+"NSAccessibilityUsageDescription" = "Sermo uses Accessibility to paste text into the active app and detect the Right Option and Fn keys.";

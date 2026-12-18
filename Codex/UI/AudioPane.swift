@@ -1,63 +1,54 @@
 import SwiftUI
-import Speech
 
 struct AudioPane: View {
     @ObservedObject private var service = TranscriptionService.shared
     @Binding var appearance: OverlayAppearance
-    @AppStorage(PrefKey.previewLanguage) private var previewLanguage = "es_ES"
+    @AppStorage(PrefKey.previewLanguage) private var previewLanguage = Preferences.defaultPreviewLanguage
     @AppStorage(PrefKey.deviceUID) private var device = ""
     @AppStorage(PrefKey.avoidBluetooth) private var avoidBluetooth = true
     @AppStorage(PrefKey.sound) private var sounds = true
     @AppStorage(PrefKey.volume) private var volume = 0.35
     @State private var devices = Microphone.available
-    @State private var locales = [String]()
-    @State private var loaded = false
-    private let spanish = Locale(identifier: "es_ES")
+    @ObservedObject private var languages = DraftLanguages.shared
+    @Environment(\.locale) private var locale
 
     var body: some View {
         Form {
             Section {
-                Picker("Micrófono", selection: $device) {
-                    Text("Automático").tag("")
+                Picker(localized("Microphone"), selection: $device) {
+                    Text(localized("Automatic")).tag("")
                     ForEach(devices) { Text($0.name).tag($0.id) }
                     if !device.isEmpty && !devices.contains(where: { $0.id == device }) {
-                        Text("Desconectado").tag(device)
+                        Text(localized("Disconnected")).tag(device)
                     }
                 }
-                Toggle("Evitar el micrófono Bluetooth en modo automático", isOn: $avoidBluetooth)
+                Toggle(localized("Avoid Bluetooth microphones in automatic mode"), isOn: $avoidBluetooth)
                     .disabled(!device.isEmpty)
                 HStack {
                     Label(Microphone.select(uid: device, avoidBluetooth: avoidBluetooth, devices: devices)?.name
-                          ?? "Sin micrófono disponible", systemImage: "mic")
+                          ?? localized("No microphone available"), systemImage: "mic")
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("Actualizar") { devices = Microphone.available }
+                    Button(localized("Refresh")) { devices = Microphone.available }
                 }
-            } header: { Text("Entrada de audio") } footer: {
-                Text("El micrófono se libera al terminar. En pausa se descarta el sonido. El dictado termina al llegar a 10 minutos de audio.")
+            } header: { Text(localized("Audio input")) } footer: {
+                Text(localized("Sermo releases the microphone when you finish and discards audio while paused. Recording stops after 10 minutes of audio."))
             }
             Section {
-                Toggle("Texto en directo", isOn: $appearance.showsPreview)
+                Toggle(localized("Live text"), isOn: $appearance.showsPreview)
                     .disabled(!appearance.isEnabled)
                 if !appearance.isEnabled {
-                    Text("Para ver el borrador, activa «Mostrar panel» en Apariencia.").foregroundStyle(.secondary)
+                    Text(localized("Turn on Show overlay in Appearance to see the live draft.")).foregroundStyle(.secondary)
                 } else if appearance.showsPreview {
-                    Picker("Idioma del borrador", selection: $previewLanguage) {
-                        ForEach(locales, id: \.self) { Text(name($0)).tag($0) }
-                        if !locales.contains(previewLanguage) { Text(name(previewLanguage)).tag(previewLanguage) }
-                    }
-                    if loaded && !locales.contains(previewLanguage) {
-                        Text("Este idioma no está instalado. Verás la onda hasta que llegue el texto final.")
-                            .foregroundStyle(.orange)
-                    }
+                    draftLanguagePicker
                 }
-            } header: { Text("Vista previa local") } footer: {
-                Text("Apple genera el borrador en este Mac con los idiomas instalados. El texto que se pega lo genera \(service.choice.name). Elige el motor y su idioma en General.")
+            } header: { Text(localized("On-device preview")) } footer: {
+                Text(localized("Apple generates the draft on this Mac using installed languages. \(service.choice.name) produces the final text. Choose the engine and dictation language in General."))
             }
-            Section("Avisos") {
-                Toggle("Sonidos al empezar y terminar", isOn: $sounds)
+            Section(localized("Sounds")) {
+                Toggle(localized("Play sounds when dictation starts and ends"), isOn: $sounds)
                 if sounds {
-                    Slider(value: $volume, in: 0...1) { Text("Volumen") }
+                    Slider(value: $volume, in: 0...1) { Text(localized("Volume")) }
                         .onChange(of: volume) { _, value in
                             if let sound = NSSound(named: "Tink"), !sound.isPlaying {
                                 sound.volume = Float(value)
@@ -68,13 +59,50 @@ struct AudioPane: View {
             }
         }
         .formStyle(.grouped)
-        .task {
-            locales = await SpeechTranscriber.installedLocales.map(\.identifier).sorted { name($0) < name($1) }
-            loaded = true
+        .task { await languages.refresh() }
+    }
+
+    @ViewBuilder private var draftLanguagePicker: some View {
+        Picker(localized("Draft language"), selection: $previewLanguage) {
+            ForEach(sorted(languages.installed), id: \.self) { Text(name($0)).tag($0) }
+            if !languages.available.isEmpty {
+                Section(localized("Available to download")) {
+                    ForEach(sorted(languages.available), id: \.self) { Text(name($0)).tag($0) }
+                }
+            }
+            if !languages.installed.contains(previewLanguage), !languages.available.contains(previewLanguage) {
+                Text(name(previewLanguage)).tag(previewLanguage)
+            }
+        }
+        .disabled(!languages.loaded || languages.downloading != nil)
+
+        if languages.available.contains(previewLanguage) {
+            HStack {
+                if languages.downloading != nil {
+                    ProgressView().controlSize(.small)
+                    Text(localized("Downloading speech model…"))
+                } else {
+                    if languages.failure == previewLanguage {
+                        Text(localized("Couldn’t download the speech model. Try again.")).foregroundStyle(.orange)
+                    } else {
+                        Text(localized("Download Apple’s speech model to see live text.")).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button(localized("Download")) { languages.download(previewLanguage) }
+                }
+            }
+        } else if languages.loaded && !languages.installed.contains(previewLanguage) {
+            Text(localized("This language isn’t installed. You’ll see the waveform until the final text is ready."))
+                .foregroundStyle(.orange)
         }
     }
 
+    private func sorted(_ codes: Set<String>) -> [String] {
+        codes.sorted { name($0) < name($1) }
+    }
+
     private func name(_ code: String) -> String {
-        (spanish.localizedString(forIdentifier: code) ?? code).capitalized(with: spanish)
+        let name = locale.localizedString(forIdentifier: code) ?? code
+        return name.prefix(1).uppercased(with: locale) + name.dropFirst()
     }
 }

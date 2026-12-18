@@ -6,19 +6,69 @@ import SwiftUI
 func validateShortcut(_ shortcut: KeyboardShortcuts.Shortcut, for name: KeyboardShortcuts.Name) -> KeyboardShortcuts.ValidationResult {
     // TextInserter envía ⌘V. Volver a capturarlo aquí provocaría un bucle.
     if shortcut == .init(.v, modifiers: .command) {
-        return .disallow(reason: "Sermo usa ⌘V para escribir el texto. Elige otra combinación.")
+        return .disallow(reason: localized("Sermo uses ⌘V to paste text. Choose another shortcut."))
     }
     let other: KeyboardShortcuts.Name = name == .pasteLast ? .dictate : .pasteLast
     if shortcut == other.shortcut {
-        return .disallow(reason: "Elige atajos distintos para dictar y para pegar el último dictado.")
+        return .disallow(reason: localized("Choose different shortcuts for dictation and pasting the last dictation."))
     }
     return .allow
 }
 
+/// El control nativo de KeyboardShortcuts toma sus dos indicaciones del idioma
+/// de macOS. El registro, la validación y la persistencia siguen en la biblioteca.
+struct ShortcutField: NSViewRepresentable {
+    let name: KeyboardShortcuts.Name
+    var onChange: () -> Void
+
+    final class Coordinator {
+        var observation: NSKeyValueObservation?
+        var onChange: (() -> Void)?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> KeyboardShortcuts.RecorderCocoa {
+        let coordinator = context.coordinator
+        let recorder = KeyboardShortcuts.RecorderCocoa(for: name) { _ in
+            DictationController.shared.refreshShortcutLabels()
+            coordinator.onChange?()
+        }
+        recorder.validateShortcut = { validateShortcut($0, for: name) }
+
+        let idle = recorder.placeholderString
+        let record = localized("Record Shortcut")
+        let press = localized("Press Shortcut")
+        coordinator.observation = recorder.observe(\.placeholderString, options: [.initial, .new]) { field, _ in
+            Task { @MainActor [weak field] in
+                guard let field, let text = field.placeholderString, text != record, text != press else { return }
+                field.placeholderString = text == idle ? record : press
+            }
+        }
+        return recorder
+    }
+
+    func updateNSView(_ recorder: KeyboardShortcuts.RecorderCocoa, context: Context) {
+        context.coordinator.onChange = onChange
+        recorder.shortcutName = name
+    }
+}
+
 private enum Pane: String, CaseIterable, Identifiable {
-    case general = "General", appearance = "Apariencia", audio = "Voz e idioma"
-    case output = "Texto y pegado", dictionary = "Diccionario", history = "Historial"
+    case general, appearance, audio, output, dictionary, history
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .appearance: localized("Appearance")
+        case .audio: localized("Voice & Language")
+        case .output: localized("Text & Pasting")
+        case .dictionary: localized("Dictionary")
+        case .history: localized("History")
+        }
+    }
+
     var symbol: String {
         switch self {
         case .general: "slider.horizontal.3"
@@ -33,6 +83,7 @@ private enum Pane: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @State private var pane: Pane? = .general
+    @AppStorage(AppLanguage.preference) private var appLanguage = AppLanguage.english
     @ObservedObject private var controller = DictationController.shared
     @State private var busy = false
     @State private var login = LoginItemSettings()
@@ -43,7 +94,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView {
             List(Pane.allCases, selection: $pane) { item in
-                Label(item.rawValue, systemImage: item.symbol).tag(item)
+                Label(item.title, systemImage: item.symbol).tag(item)
             }
             .navigationSplitViewColumnWidth(min: 177, ideal: 192, max: 228)
             .safeAreaInset(edge: .bottom, alignment: .leading) {
@@ -57,7 +108,7 @@ struct SettingsView: View {
         } detail: {
             Group {
                 switch pane ?? .general {
-                case .general: GeneralPane(busy: busy, login: login, mic: $mic, trusted: trusted)
+                case .general: GeneralPane(busy: busy, login: login, mic: $mic, trusted: trusted, appLanguage: $appLanguage)
                 case .appearance: AppearancePane(appearance: $controller.appearance)
                 case .audio: AudioPane(appearance: $controller.appearance)
                 case .output: OutputPane(appearance: $controller.appearance)
@@ -65,9 +116,11 @@ struct SettingsView: View {
                 case .history: HistoryPane()
                 }
             }
-            .navigationTitle(pane?.rawValue ?? "General")
+            .navigationTitle((pane ?? .general).title)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .environment(\.locale, appLanguage.locale)
+        .id(appLanguage)
         .frame(minWidth: 775, minHeight: 545)
         .onAppear { refreshSystemSettings() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -91,6 +144,7 @@ private struct GeneralPane: View {
     let login: LoginItemSettings
     @Binding var mic: AVAuthorizationStatus
     let trusted: Bool
+    @Binding var appLanguage: AppLanguage
     @AppStorage(PrefKey.mode) private var mode = TriggerMode.automatic.rawValue
     @AppStorage(PrefKey.rightOption) private var rightOption = false
     @AppStorage(PrefKey.useFn) private var useFn = false
@@ -98,68 +152,76 @@ private struct GeneralPane: View {
 
     private var hint: String {
         switch TriggerMode(rawValue: mode) ?? .automatic {
-        case .holdAndDoubleTap: "Mantén pulsado para dictar y suelta para terminar. Dos toques activan el modo manos libres. Otro toque termina el dictado. Esc cancela."
-        case .automatic: "Mantén el atajo y suelta para terminar. Si das un toque, seguirás grabando hasta que vuelvas a pulsar."
-        case .hold: "Habla mientras mantienes pulsado el atajo. Suéltalo para terminar."
-        case .toggle: "Pulsa una vez para empezar y otra para terminar."
-        case .doubleTap: "Pulsa dos veces seguidas para empezar y una vez para terminar."
+        case .holdAndDoubleTap: localized("Hold to dictate and release to finish. Double-tap for hands-free dictation, then tap once to finish. Press Esc to cancel.")
+        case .automatic: localized("Hold to dictate and release to finish, or tap once to start and again to finish.")
+        case .hold: localized("Hold the shortcut while speaking. Release to finish.")
+        case .toggle: localized("Tap once to start and again to finish.")
+        case .doubleTap: localized("Double-tap to start and tap once to finish.")
         }
     }
 
     var body: some View {
         Form {
+            Section {
+                Picker(selection: $appLanguage) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Text(verbatim: language.name).tag(language)
+                    }
+                } label: {
+                    Label(localized("App language"), systemImage: "globe")
+                }
+            }
+
             TranscriptionSections(busy: busy)
 
-            Section("Permisos") {
-                status("mic.fill", title: "Micrófono", info: "Para grabar tu voz al activar el dictado.",
-                       ready: mic == .authorized, button: mic == .notDetermined ? "Permitir…" : "Abrir ajustes") {
+            Section(localized("Permissions")) {
+                status("mic.fill", title: localized("Microphone"), info: localized("Records your voice when you start dictating."),
+                       ready: mic == .authorized, button: mic == .notDetermined ? localized("Allow…") : localized("Open Settings")) {
                     if mic == .notDetermined {
                         Task { _ = await Permissions.requestMicrophone(); mic = Permissions.microphoneStatus }
                     } else { Permissions.openMicrophoneSettings() }
                 }
-                status("accessibility", title: "Accesibilidad",
-                       info: "Para detectar Opción derecha y pegar automáticamente.",
-                       ready: trusted, button: "Autorizar…") {
+                status("accessibility", title: localized("Accessibility"),
+                       info: localized("Detects Right Option and lets Sermo paste automatically."),
+                       ready: trusted, button: localized("Allow Access…")) {
                     Permissions.promptAccessibility()
                     Permissions.openAccessibilitySettings()
                 }
             }
 
             Section {
-                Picker("Dictar", selection: $rightOption) {
-                    Text("Opción derecha (⌥)").tag(true)
-                    Text("Combinación de teclas").tag(false)
+                Picker(localized("Dictation shortcut"), selection: $rightOption) {
+                    Text(localized("Right Option (⌥)")).tag(true)
+                    Text(localized("Key combination")).tag(false)
                 }
                 .onChange(of: rightOption) {
                     DictationController.shared.applyShortcuts(trusted: trusted)
                     checkShortcut()
                 }
                 if !rightOption {
-                    KeyboardShortcuts.Recorder("Combinación", name: .dictate) { _ in
-                        DictationController.shared.refreshShortcutLabels()
-                        checkShortcut()
+                    LabeledContent(localized("Shortcut")) {
+                        ShortcutField(name: .dictate, onChange: checkShortcut)
                     }
-                        .shortcutValidation { validateShortcut($0, for: .dictate) }
                 }
                 if !shortcutAvailable {
-                    Text(rightOption ? "Activa Accesibilidad para detectar Opción derecha." : "Elige un atajo o usa el menú de la barra superior.")
+                    Text(rightOption ? localized("Allow Accessibility access to use Right Option.") : localized("Choose a shortcut or start dictating from the menu bar."))
                         .foregroundStyle(.orange)
                 }
-                Picker("Activación", selection: $mode) {
-                    Text("Mantener o doble toque").tag(TriggerMode.holdAndDoubleTap.rawValue)
-                    Text("Toque o mantener pulsado").tag(TriggerMode.automatic.rawValue)
-                    Text("Mantener pulsado").tag(TriggerMode.hold.rawValue)
-                    Text("Un toque").tag(TriggerMode.toggle.rawValue)
-                    Text("Doble toque").tag(TriggerMode.doubleTap.rawValue)
+                Picker(localized("Activation"), selection: $mode) {
+                    Text(localized("Hold or double-tap")).tag(TriggerMode.holdAndDoubleTap.rawValue)
+                    Text(localized("Tap or hold")).tag(TriggerMode.automatic.rawValue)
+                    Text(localized("Hold")).tag(TriggerMode.hold.rawValue)
+                    Text(localized("Single tap")).tag(TriggerMode.toggle.rawValue)
+                    Text(localized("Double-tap")).tag(TriggerMode.doubleTap.rawValue)
                 }
-                Toggle("Usar también Fn / 🌐", isOn: $useFn)
+                Toggle(localized("Also use Fn / 🌐"), isOn: $useFn)
                     .disabled(!trusted)
                     .onChange(of: useFn) { DictationController.shared.applyShortcuts(trusted: trusted) }
                 if useFn {
-                    Text("En Ajustes del Sistema › Teclado, elige «No hacer nada» para la tecla 🌐.")
+                    Text(localized("In System Settings › Keyboard, set the 🌐 key to Do Nothing."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
-            } header: { Text("Atajo de teclado") } footer: { Text(hint) }
+            } header: { Text(localized("Keyboard shortcut")) } footer: { Text(hint) }
 
             LoginItemSection(login: login)
         }
@@ -186,7 +248,7 @@ private struct GeneralPane: View {
             Spacer()
             if ready {
                 Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.green)
-                    .accessibilityLabel("Disponible")
+                    .accessibilityLabel(localized("Available"))
             } else {
                 Button(button, action: action).buttonStyle(.bordered)
             }
@@ -199,7 +261,7 @@ private struct LoginItemSection: View {
 
     var body: some View {
         Section {
-            Toggle("Abrir Sermo al iniciar sesión", isOn: Binding(
+            Toggle(localized("Open Sermo at login"), isOn: Binding(
                 get: { login.enabled ?? false }, set: login.setEnabled
             ))
             .disabled(login.enabled == nil || login.saving)

@@ -8,17 +8,17 @@ enum DockIcon: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .ink: "Tinta"
-        case .chalk: "Cal"
-        case .mist: "Niebla"
-        case .signal: "Señal"
-        case .lime: "Lima"
-        case .cobalt: "Cobalto"
-        case .plum: "Ciruela"
-        case .titanium: "Titanio"
+        case .ink: localized("Ink")
+        case .chalk: localized("Chalk")
+        case .mist: localized("Mist")
+        case .signal: localized("Signal")
+        case .lime: localized("Lime")
+        case .cobalt: localized("Cobalt")
+        case .plum: localized("Plum")
+        case .titanium: localized("Titanium")
         case .jade: "Jade"
-        case .amber: "Ámbar"
-        case .pearl: "Nácar"
+        case .amber: localized("Amber")
+        case .pearl: localized("Pearl")
         }
     }
 
@@ -50,7 +50,7 @@ struct DockIconPicker: View {
             HStack(spacing: 8) {
                 Image(nsImage: current.image)
                     .resizable().interpolation(.high).frame(width: 38, height: 38)
-                Text("Icono del Dock").fontWeight(.medium)
+                Text(localized("Dock icon")).fontWeight(.medium)
                 Spacer()
                 Text(current.title).foregroundStyle(.secondary)
                 Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold))
@@ -62,12 +62,12 @@ struct DockIconPicker: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Icono del Dock")
+        .accessibilityLabel(localized("Dock icon"))
         .accessibilityValue(current.title)
-        .help("Cambiar el icono del Dock")
+        .help(localized("Change the Dock icon"))
         .popover(isPresented: $choosing, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Icono del Dock").font(.headline)
+                Text(localized("Dock icon")).font(.headline)
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(82), spacing: 6), count: 4), spacing: 6) {
                     ForEach(DockIcon.allCases) { icon in
                         let selected = icon == current
@@ -96,7 +96,7 @@ struct DockIconPicker: View {
                     }
                 }
                 Divider()
-                Text("El Finder usa Tinta y la barra de menús conserva la S monocroma.")
+                Text(localized("Finder uses Ink. The menu bar keeps the monochrome S."))
                     .foregroundStyle(.secondary).font(.callout).fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: 346)

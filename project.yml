@@ -1,6 +1,6 @@
 name: Sermo
 options:
-  developmentLanguage: es
+  developmentLanguage: en
   deploymentTarget:
     macOS: "26.0"
 packages:
@@ -62,8 +62,8 @@ targets:
         # Se conserva la identidad de la instalación con los permisos y los atajos del usuario.
         PRODUCT_BUNDLE_IDENTIFIER: es.sermo.Codex
         PRODUCT_NAME: Sermo
-        MARKETING_VERSION: 2.0.3
-        CURRENT_PROJECT_VERSION: 12
+        MARKETING_VERSION: 2.1.0
+        CURRENT_PROJECT_VERSION: 13
         ARCHS: arm64
         SWIFT_VERSION: "5.0"
         SWIFT_STRICT_CONCURRENCY: minimal

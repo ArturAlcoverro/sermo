@@ -1,15 +1,15 @@
 import Foundation
 import Combine
 
-enum LocalFailure: LocalizedError {
+enum LocalFailure: LocalizedError, Equatable {
     case missing(SpeechModelOption), load(SpeechModelOption), recognition, changed
 
     var errorDescription: String? {
         switch self {
-        case .missing(let model): "Descarga \(model.title) o elige otro modelo en Ajustes → General."
-        case .load(let model): "No se pudo cargar \(model.title). Comprueba el modelo en Ajustes → General."
-        case .recognition: "El modelo local no pudo transcribir el dictado. Puedes reintentarlo desde el menú."
-        case .changed: "Ha cambiado el motor. El audio sigue en este Mac."
+        case .missing(let model): localized("Download \(model.title) or choose a different model in Settings → General.")
+        case .load(let model): localized("Couldn’t load \(model.title). Check the model in Settings → General.")
+        case .recognition: localized("The local model couldn’t transcribe your recording. Retry from the menu bar.")
+        case .changed: localized("The engine changed. Your audio is still on this Mac.")
         }
     }
 }
@@ -21,22 +21,23 @@ final class TranscriptionService: ObservableObject {
     static let shared = TranscriptionService()
 
     enum Status: Equatable {
-        case idle, loading, ready, failed(String)
+        case idle, loading, ready, failed(LocalFailure)
     }
 
     @Published private(set) var choice: EngineChoice
     @Published private(set) var status = Status.idle
-    @Published private(set) var correctionWarning: String?
+    @Published private var warning: String.LocalizationValue?
+    var correctionWarning: String? { warning.map(localized) }
     private var preparation: Task<LocalModels, Error>?
     private var revision = 0
 
     init(choice: EngineChoice = .load()) { self.choice = choice }
 
-    var setupError: String? {
-        if choice.source == .chatGPT { return CodexASR.bundled.setupError?.localizedDescription }
+    var setupError: Error? {
+        if choice.source == .chatGPT { return CodexASR.bundled.setupError }
         if case .failed(let reason) = status { return reason }
         if status == .idle && !ModelStorage.isDownloaded(.speech(choice.model)) {
-            return LocalFailure.missing(choice.model).localizedDescription
+            return LocalFailure.missing(choice.model)
         }
         return nil
     }
@@ -64,13 +65,13 @@ final class TranscriptionService: ObservableObject {
         let current = revision
         preparation?.cancel()
         preparation = nil
-        correctionWarning = nil
+        warning = nil
         status = .idle
         guard choice.source == .local else { return }
         let model = choice.model
         let correction = choice.corrector
         guard ModelStorage.isDownloaded(.speech(model)) else {
-            status = .failed(LocalFailure.missing(model).localizedDescription)
+            status = .failed(.missing(model))
             return
         }
         status = .loading
@@ -81,12 +82,12 @@ final class TranscriptionService: ObservableObject {
                 if self?.revision == current {
                     self?.status = .ready
                     if correction != nil && models.corrector == nil {
-                        self?.correctionWarning = "Corrector no disponible. Se usará el texto de Parakeet."
+                        self?.warning = "Text cleanup is unavailable. Sermo will use the Parakeet transcript."
                     }
                 }
                 return models
             } catch {
-                if self?.revision == current { self?.status = .failed(error.localizedDescription) }
+                if self?.revision == current { self?.status = .failed(error as? LocalFailure ?? .load(model)) }
                 throw error
             }
         }
@@ -114,7 +115,7 @@ final class TranscriptionService: ObservableObject {
                 return CorrectionPrompt.sanitize(output, original: raw) ?? raw
             } catch {
                 try Task.checkCancellation()
-                correctionWarning = "El corrector falló. Se ha conservado el texto de Parakeet."
+                warning = "Text cleanup failed. Sermo kept the Parakeet transcript."
                 return raw
             }
         })

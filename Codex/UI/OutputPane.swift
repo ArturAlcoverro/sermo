@@ -12,47 +12,45 @@ struct OutputPane: View {
     var body: some View {
         Form {
             Section {
-                Picker("Al terminar", selection: $mode) {
-                    Text("Pegar en el campo activo").tag(OutputMode.paste.rawValue)
-                    Text("Solo copiar").tag(OutputMode.clipboard.rawValue)
+                Picker(localized("When dictation ends"), selection: $mode) {
+                    Text(localized("Paste into the active field")).tag(OutputMode.paste.rawValue)
+                    Text(localized("Copy only")).tag(OutputMode.clipboard.rawValue)
                 }
-                Toggle("Restaurar el portapapeles después de pegar", isOn: $restore)
+                Toggle(localized("Restore clipboard after pasting"), isOn: $restore)
                     .disabled(mode != OutputMode.paste.rawValue)
-                Toggle("Mostrar el texto después de pegarlo o copiarlo", isOn: $appearance.showsResult)
+                Toggle(localized("Show text after pasting or copying"), isOn: $appearance.showsResult)
                     .disabled(!appearance.isEnabled)
-                    .help("El texto final aparece en el panel durante 1,5 segundos. El pegado es inmediato.")
+                    .help(localized("The overlay shows the final text for 1.5 seconds. Sermo pastes it immediately."))
                 if !appearance.isEnabled {
-                    Text("Para ver el resultado, activa «Mostrar panel» en Apariencia.").foregroundStyle(.secondary)
+                    Text(localized("Turn on Show overlay in Appearance to see the final text.")).foregroundStyle(.secondary)
                 }
-            } header: { Text("Resultado") } footer: {
-                Text("Si cambias de aplicación o falta el permiso de Accesibilidad, el texto queda en el portapapeles para pegarlo con ⌘V.")
+            } header: { Text(localized("Output")) } footer: {
+                Text(localized("If you switch apps or haven’t granted Accessibility access, press ⌘V to paste the text from the clipboard."))
             }
             Section {
-                KeyboardShortcuts.Recorder("Pegar el último dictado", name: .pasteLast) { _ in
-                    DictationController.shared.refreshShortcutLabels()
-                    checkShortcut()
+                LabeledContent(localized("Paste Last Dictation")) {
+                    ShortcutField(name: .pasteLast, onChange: checkShortcut)
                 }
-                .shortcutValidation { validateShortcut($0, for: .pasteLast) }
                 if shortcutUnavailable {
                     HStack {
-                        Text("Atajo no disponible. Comprueba si lo usa otra aplicación.").foregroundStyle(.orange)
+                        Text(localized("Shortcut unavailable. Check whether another app uses it.")).foregroundStyle(.orange)
                         Spacer()
-                        Button("Reintentar") {
+                        Button(localized("Retry")) {
                             KeyboardShortcuts.enable(.pasteLast)
                             checkShortcut()
                         }
                     }
                 }
-            } header: { Text("Atajo de teclado") } footer: {
-                Text("Pon el cursor donde quieras y pulsa el atajo. El último dictado queda en memoria hasta que lo olvides o salgas de Sermo, incluso con el historial desactivado.")
+            } header: { Text(localized("Keyboard shortcut")) } footer: {
+                Text(localized("Place the cursor and press the shortcut. Even with history off, the last dictation stays in memory until you forget it or quit Sermo."))
             }
             .onAppear { checkShortcut() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 checkShortcut()
             }
-            Section("Formato") {
-                Toggle("Quitar el punto final", isOn: $trim)
-                Toggle("Añadir un espacio al final", isOn: $space)
+            Section(localized("Formatting")) {
+                Toggle(localized("Remove the final period"), isOn: $trim)
+                Toggle(localized("Add a trailing space"), isOn: $space)
             }
         }
         .formStyle(.grouped)

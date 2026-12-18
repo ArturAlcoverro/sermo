@@ -22,7 +22,7 @@ actor MLXCorrector: TextCorrector {
         // Deja margen al resto del sistema: MLX guarda buffers en caché agresivamente.
         Memory.cacheLimit = 256 * 1024 * 1024
 
-        progress(nil, "Preparando \(modelId)…")
+        progress(nil, localized("Preparing \(modelId)…"))
         guard let directory = ModelStorage.snapshot(for: modelId) else { throw EngineError.notLoaded }
         container = try await LLMModelFactory.shared.loadContainer(
             from: directory, using: TransformersTokenizerLoader())
@@ -73,7 +73,7 @@ private struct HubBridge: MLXLMCommon.Downloader {
         progressHandler: @Sendable @escaping (Progress) -> Void
     ) async throws -> URL {
         guard let repo = Repo.ID(rawValue: id) else {
-            throw EngineError.badResponse("Identificador de modelo no válido: \(id)")
+            throw EngineError.badResponse(localized("Invalid model ID “\(id)”"))
         }
         let revision = revision ?? "main"
         if !useLatest,

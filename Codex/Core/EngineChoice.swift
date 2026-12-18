@@ -3,7 +3,7 @@ import Foundation
 enum TranscriptionSource: String, CaseIterable, Identifiable, Sendable {
     case chatGPT, local
     var id: String { rawValue }
-    var title: String { self == .chatGPT ? "ChatGPT" : "En este Mac" }
+    var title: String { self == .chatGPT ? "ChatGPT" : localized("On This Mac") }
     var icon: String { self == .chatGPT ? "cloud" : "laptopcomputer" }
 }
 
@@ -12,13 +12,12 @@ enum TranscriptionSource: String, CaseIterable, Identifiable, Sendable {
 struct EngineChoice: Equatable, Sendable {
     var source = TranscriptionSource.chatGPT
     var model = SpeechModelOption.parakeetV3
-    var language = "auto"
+    var language = Preferences.defaultLanguage
     var corrector: String?
 
     private enum Key {
         static let source = "transcriptionSource"
         static let model = "sttModel"
-        static let language = "localLanguage"
         static let corrector = "localCorrector"
     }
 
@@ -33,17 +32,17 @@ struct EngineChoice: Equatable, Sendable {
         // No pasar al servicio remoto si un ajuste local deja de ser reconocible.
         let source = savedSource.map { TranscriptionSource(rawValue: $0) ?? .local } ?? .chatGPT
         let model = SpeechModelOption(rawValue: settings.string(forKey: Key.model) ?? "") ?? .parakeetV3
-        let language = settings.string(forKey: Key.language) ?? "auto"
+        let language = settings.string(forKey: PrefKey.localLanguage) ?? Preferences.defaultLanguage
         let corrector = settings.string(forKey: Key.corrector)
         return Self(source: source, model: model,
-                    language: DictationLanguage.options.contains(where: { $0.code == language }) ? language : "auto",
+                    language: DictationLanguage.codes.contains(language) ? language : Preferences.defaultLanguage,
                     corrector: corrector?.isEmpty == false ? corrector : nil)
     }
 
     func save(to settings: UserDefaults = .standard) {
         settings.set(source.rawValue, forKey: Key.source)
         settings.set(model.rawValue, forKey: Key.model)
-        settings.set(language, forKey: Key.language)
+        settings.set(language, forKey: PrefKey.localLanguage)
         settings.set(corrector, forKey: Key.corrector)
     }
 

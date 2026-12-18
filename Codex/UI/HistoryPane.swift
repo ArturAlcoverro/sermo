@@ -15,39 +15,39 @@ struct HistoryPane: View {
     var body: some View {
         Form {
             Section {
-                Picker("Guardar el texto en este Mac", selection: $days) {
-                    Text("No guardar").tag(0)
-                    Text("24 horas").tag(1)
-                    Text("7 días").tag(7)
-                    Text("30 días").tag(30)
+                Picker(localized("Keep transcripts on this Mac"), selection: $days) {
+                    Text(localized("Don’t save")).tag(0)
+                    Text(localized("24 hours")).tag(1)
+                    Text(localized("7 days")).tag(7)
+                    Text(localized("30 days")).tag(30)
                 }
                 .onChange(of: days) { history.prune() }
                 if controller.lastText != nil {
-                    Button("Olvidar el último dictado en memoria") { controller.forgetLast() }
-                        .help("El último dictado queda en memoria hasta que lo olvides o salgas de Sermo.")
+                    Button(localized("Forget Last Dictation")) { controller.forgetLast() }
+                        .help(localized("The last dictation stays in memory until you forget it or quit Sermo."))
                 }
                 if controller.canRetry {
-                    Button("Descartar el audio pendiente") { controller.discardRetry() }
-                        .help("El audio se descarta al empezar otro dictado o al cabo de cinco minutos.")
+                    Button(localized("Discard Pending Audio")) { controller.discardRetry() }
+                        .help(localized("Sermo discards the audio after five minutes or when you start another dictation."))
                 }
                 if history.failure {
-                    Text("No se pudo actualizar el historial del Mac.").foregroundStyle(.orange)
+                    Text(localized("Couldn’t update history on this Mac.")).foregroundStyle(.orange)
                 }
-            } header: { Text("Privacidad") } footer: {
+            } header: { Text(localized("Privacy")) } footer: {
                 Text(days == 0
-                     ? "El último dictado queda en memoria hasta que lo olvides o salgas de Sermo."
-                     : "Sermo guarda hasta 200 dictados y borra los que caducan.")
+                     ? localized("The last dictation stays in memory until you forget it or quit Sermo.")
+                     : localized("Sermo keeps up to 200 transcripts and deletes them when they expire."))
             }
             if days > 0 {
                 Section {
                     if history.items.isEmpty {
-                        ContentUnavailableView("Todavía no hay dictados", systemImage: "waveform")
+                        ContentUnavailableView(localized("No dictations yet"), systemImage: "waveform")
                     } else {
                         HStack {
-                            TextField("Buscar en los dictados", text: $query).textFieldStyle(.roundedBorder)
-                            Button("Borrar todo…", role: .destructive) { confirmClear = true }
+                            TextField(localized("Search dictations"), text: $query).textFieldStyle(.roundedBorder)
+                            Button(localized("Clear All…"), role: .destructive) { confirmClear = true }
                         }
-                        if filtered.isEmpty { Text("Sin coincidencias").foregroundStyle(.secondary) }
+                        if filtered.isEmpty { Text(localized("No matches")).foregroundStyle(.secondary) }
                         ForEach(filtered) { item in
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(item.text).textSelection(.enabled)
@@ -55,25 +55,25 @@ struct HistoryPane: View {
                                     Text(item.date, format: .dateTime.day().month().hour().minute())
                                     Text("· \(item.seconds, specifier: "%.1f") s")
                                     Spacer()
-                                    Button(copied == item.id ? "Copiado" : "Copiar") {
+                                    Button(copied == item.id ? localized("Copied") : localized("Copy")) {
                                         NSPasteboard.general.clearContents()
                                         NSPasteboard.general.setString(item.text, forType: .string)
                                         copied = item.id
                                     }
-                                    Button("Eliminar", role: .destructive) { history.remove(item) }
+                                    Button(localized("Delete"), role: .destructive) { history.remove(item) }
                                 }
                                 .buttonStyle(.borderless).font(.caption).foregroundStyle(.secondary)
                             }.padding(.vertical, 4)
                         }
                     }
-                } header: { Text("Dictados recientes") }
+                } header: { Text(localized("Recent dictations")) }
             }
         }
         .formStyle(.grouped)
         .onAppear { history.prune() }
-        .confirmationDialog("¿Borrar todo el historial de este Mac?", isPresented: $confirmClear) {
-            Button("Borrar historial", role: .destructive) { history.clear(); controller.forgetLast() }
-            Button("Cancelar", role: .cancel) {}
+        .confirmationDialog(localized("Clear all dictation history on this Mac?"), isPresented: $confirmClear) {
+            Button(localized("Clear History"), role: .destructive) { history.clear(); controller.forgetLast() }
+            Button(localized("Cancel"), role: .cancel) {}
         }
     }
 }
