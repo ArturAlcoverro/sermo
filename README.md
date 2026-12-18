@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://github.com/ArturAlcoverro/sermo/releases/latest/download/Sermo-macOS-arm64.dmg">Download Sermo for Mac (.dmg)</a></strong><br>
+  Apple silicon · macOS 26 or later · <a href="https://github.com/ArturAlcoverro/sermo/releases/latest">Release notes</a>
+</p>
+
+<p align="center">
   <a href="#install">Install</a> ·
   <a href="#first-dictation">First dictation</a> ·
   <a href="#languages">Languages</a> ·
@@ -31,40 +36,16 @@ Switched windows while speaking? Place the cursor where you want the text and pr
 
 ## Install
 
-Build from source on an **Apple silicon Mac running macOS 26 or later**. You’ll need Xcode 26, its Metal toolchain, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You’ll need an **Apple silicon Mac running macOS 26 or later**. The download includes the app and its transcription helper. No Xcode, Homebrew, or Terminal required.
 
-Open Xcode once to finish setup. If you’re missing XcodeGen or the Metal toolchain, install them with the following commands. The first uses Homebrew.
+1. [Download the disk image](https://github.com/ArturAlcoverro/sermo/releases/latest/download/Sermo-macOS-arm64.dmg) and open it.
+2. Drag **Sermo** into **Applications**, then eject the disk image.
+3. Open **Sermo** from Applications. Look for the **S** in your menu bar.
 
-```sh
-brew install xcodegen
-xcodebuild -downloadComponent MetalToolchain
-```
+> [!IMPORTANT]
+> This build has an ad hoc signature and hasn’t been notarized by Apple. If macOS says it can’t verify Sermo, check that you downloaded it from [this repository’s releases](https://github.com/ArturAlcoverro/sermo/releases/latest). If you trust the download, follow [Apple’s first-open instructions](https://support.apple.com/en-us/102445) under **System Settings → Privacy & Security → Open Anyway**. If macOS reports damage or malware, stop.
 
-Clone the project, build Sermo, and launch it.
-
-```sh
-git clone https://github.com/ArturAlcoverro/sermo.git
-cd sermo
-make run
-```
-
-The first build downloads dependencies, verifies the SHA-256 checksum of [codex-asr](https://github.com/Wangnov/codex-asr), and compiles MLX. Sermo opens from `~/Applications/Sermo.app`. Look for the **S** in your menu bar.
-
-<details>
-<summary>Updates, Xcode, and code signing</summary>
-
-To update, quit Sermo and run `git pull --ff-only` followed by `make run` from the project directory. The installer saves the previous version in `build/Previous/`.
-
-Run `make open-xcode` to open the project generated from [project.yml](project.yml), or `make build` to compile without installing.
-
-The default ad hoc signature works without a development team. macOS may ask you to grant permissions again after a rebuild. If you have an Apple Development certificate, create a Git-ignored `Config/Signing.local.xcconfig` with your team ID.
-
-```xcconfig
-SERMO_SIGN_IDENTITY = Apple Development
-SERMO_TEAM = YOUR_TEAM_ID
-```
-
-</details>
+To update, quit Sermo and drag the new version into the same Applications folder. If you previously built from source, replace your copy in `~/Applications` to avoid installing Sermo twice. macOS may ask you to grant permissions again.
 
 ## First dictation
 
@@ -132,6 +113,43 @@ Click the notch or any of six floating positions in the miniature display. Choos
 - **History** is off by default. The last transcript stays in memory until you replace it, forget it, or quit. Optional history stores up to 200 plain-text transcripts locally for 24 hours, 7 days, or 30 days.
 
 See [Privacy and storage](Codex/README.md#privacy-and-storage) for file locations and details about the Codex session.
+
+## Build from source
+
+To build Sermo yourself, use an Apple silicon Mac with macOS 26 or later, Xcode 26, its Metal toolchain, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+Open Xcode once to finish setup. If you’re missing XcodeGen or the Metal toolchain, install them with the following commands. The first uses Homebrew.
+
+```sh
+brew install xcodegen
+xcodebuild -downloadComponent MetalToolchain
+```
+
+Clone the project, build Sermo, and launch it.
+
+```sh
+git clone https://github.com/ArturAlcoverro/sermo.git
+cd sermo
+make run
+```
+
+The first build downloads dependencies, verifies the SHA-256 checksum of [codex-asr](https://github.com/Wangnov/codex-asr), and compiles MLX. Sermo opens from `~/Applications/Sermo.app`. Look for the **S** in your menu bar.
+
+<details>
+<summary>Updates, Xcode, and code signing</summary>
+
+To update, quit Sermo and run `git pull --ff-only` followed by `make run` from the project directory. The installer saves the previous version in `build/Previous/`.
+
+Run `make open-xcode` to open the project generated from [project.yml](project.yml), or `make build` to compile without installing.
+
+The default ad hoc signature works without a development team. macOS may ask you to grant permissions again after a rebuild. If you have an Apple Development certificate, create a Git-ignored `Config/Signing.local.xcconfig` with your team ID.
+
+```xcconfig
+SERMO_SIGN_IDENTITY = Apple Development
+SERMO_TEAM = YOUR_TEAM_ID
+```
+
+</details>
 
 ## Development
 

@@ -78,12 +78,13 @@ A spinner appears while Sermo processes a recording. Press Esc to cancel, or hov
 
 ## Building and testing
 
-See the [build requirements](../README.md#install). Run the commands from the repository root.
+For a ready-to-use copy, [download the disk image](https://github.com/ArturAlcoverro/sermo/releases/latest/download/Sermo-macOS-arm64.dmg) and follow the [installation guide](../README.md#install). The commands below are for development. See [Build from source](../README.md#build-from-source) and run them from the repository root.
 
 | Command | What it does |
 | --- | --- |
 | `make build` | Builds and verifies the signature of `build/DerivedData/Build/Products/Release/Sermo.app`. |
 | `make install` | Installs Sermo in `~/Applications`. Quit the running app before updating. |
+| `make dmg` | Creates an ad hoc signed disk image and SHA-256 checksum in `build/Distribution/`. Requires Python 3.11 or later on the packaging Mac. |
 | `make test` | Checks language defaults and upgrades, audio, shortcuts, formatting, history, cancellation, and simulated service responses without using your session. |
 | `make test-menu` | Tests shortcut badges, Settings, and Quit in an isolated menu in both languages. |
 | `make test-clipboard` | Checks repeated pasting and rich clipboard restoration on a temporary pasteboard. Requires the macOS pasteboard service. |
@@ -97,5 +98,13 @@ See the [build requirements](../README.md#install). Run the commands from the re
 | `make icons` | Renders all eleven finishes, comparison sheets, and a ZIP of 1024 × 1024 PNGs in `build/Codex/Sermo-Iconos.zip`. |
 
 The diagnostic modes `--preview`, `--local`, `--local-correct`, and `--transcribe` take a 16 kHz mono WAV file. Only `--transcribe` can send that recording to ChatGPT, depending on your selected engine. These modes leave history and the clipboard untouched.
+
+## Packaging a release
+
+Run `make dmg` on the build Mac. The target uses a separate build directory, installs pinned packaging tools in an isolated Python environment, and bundles the app, the helper, and third-party notices. The installed app and its signing identity stay untouched.
+
+The output files are `Sermo-macOS-arm64.dmg` and `Sermo-macOS-arm64.dmg.sha256`. Keep both names stable so the README links point to the latest release. Verify the checksum with `cd build/Distribution && shasum -a 256 -c Sermo-macOS-arm64.dmg.sha256`. Mount the image, copy Sermo to a temporary folder, and test that copy before publishing.
+
+The disk image contains an ad hoc signed app. For distribution with Apple notarization, use a Developer ID Application certificate and follow [Apple’s notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
 
 [Color SVG](Resources/Sermo.svg) · [Monochrome menu bar SVG](Resources/Assets.xcassets/SermoMenu.imageset/Sermo.svg)
