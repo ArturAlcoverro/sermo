@@ -195,18 +195,18 @@ func render(_ finish: Finish) throws {
 }
 for finish in Finish.allCases { try render(finish) }
 
-// El paquete usa el mismo acabado Niebla que se muestra en el selector.
+// El paquete usa el mismo acabado Tinta que se muestra en el selector.
 let iconSet = URL(fileURLWithPath: "build/Codex/Sermo.iconset")
 try FileManager.default.createDirectory(at: iconSet, withIntermediateDirectories: true)
-let mist = try Data(contentsOf: URL(fileURLWithPath: "Codex/Resources/Finishes/\(Finish.mist.fileName).png"))
-let source = NSImage(data: mist)!
+let artwork = try Data(contentsOf: URL(fileURLWithPath: "Codex/Resources/Finishes/\(Finish.ink.fileName).png"))
+let source = NSImage(data: artwork)!
 for size in [16, 32, 128, 256, 512] {
     for scale in [1, 2] {
         let pixels = size * scale
         let suffix = scale == 1 ? "" : "@2x"
         let file = iconSet.appendingPathComponent("icon_\(size)x\(size)\(suffix).png")
         if pixels == 1024 {
-            try mist.write(to: file)
+            try artwork.write(to: file)
             continue
         }
         let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8,

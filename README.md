@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Codex/Resources/Finishes/Sermo-mist.png" width="100" alt="">
+  <img src="Codex/Resources/Finishes/Sermo-ink.png" width="100" alt="">
 </p>
 
 <h1 align="center">Sermo</h1>

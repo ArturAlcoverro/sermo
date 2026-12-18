@@ -33,7 +33,7 @@ En **Ajustes → Apariencia**, la vista previa muestra el dictado con texto y ni
 - Al terminar de hablar, verás un indicador giratorio mientras llega la transcripción. Esc cancela el proceso. Si has activado los botones, al pasar el puntero sobre el indicador aparece la × para cancelar.
 - En **Texto y pegado**, la opción **Mostrar el texto después de pegarlo o copiarlo** permite leer el resultado en el panel durante 1,5 segundos. El pegado es inmediato. Esta opción viene desactivada en instalaciones nuevas y se conserva al cambiar de diseño.
 - Apaga **Mostrar panel** para ocultar el panel durante todo el dictado y conservar tu diseño. Los atajos, los sonidos que tengas configurados y el menú de Sermo siguen activos. Puedes consultar los errores de transcripción en ese menú.
-- En **Icono del Dock** puedes elegir entre once acabados. Niebla es el predeterminado y el que se muestra en el Finder. La barra de menús conserva la S monocroma.
+- En **Icono del Dock** puedes elegir entre once acabados. Tinta es el predeterminado y el que se muestra en el Finder. La barra de menús conserva la S monocroma.
 
 ## Privacidad y funcionamiento
 

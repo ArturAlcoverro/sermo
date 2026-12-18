@@ -2,7 +2,7 @@ import SwiftUI
 
 enum DockIcon: String, CaseIterable, Identifiable {
     case ink, chalk, mist, signal, lime, cobalt, plum, titanium, jade, amber, pearl
-    static let defaultIcon = DockIcon.mist
+    static let defaultIcon = DockIcon.ink
     static let preference = "dockIcon"
 
     var id: String { rawValue }
@@ -96,7 +96,7 @@ struct DockIconPicker: View {
                     }
                 }
                 Divider()
-                Text("El Finder usa Niebla y la barra de menús conserva la S monocroma.")
+                Text("El Finder usa Tinta y la barra de menús conserva la S monocroma.")
                     .foregroundStyle(.secondary).font(.callout).fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: 346)
